@@ -31,9 +31,13 @@ export function createTouch(canvas, cfg, wallSize) {
 	canvas.addEventListener('pointermove', (e) => {
 		if (pointers.has(e.pointerId)) pointers.set(e.pointerId, toWall(e));
 	});
+	// A touch that never ends would hold a formation on the wall forever, so every way a
+	// pointer can go away releases it. lostpointercapture also covers cases where the
+	// browser drops the pointer without a pointerup (window switch, system gesture).
 	const release = (e) => pointers.delete(e.pointerId);
 	canvas.addEventListener('pointerup', release);
 	canvas.addEventListener('pointercancel', release);
+	canvas.addEventListener('lostpointercapture', release);
 
 	// Every hand / finger touching right now, in wall meters.
 	function rawTouches() {
