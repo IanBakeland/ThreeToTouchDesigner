@@ -1,0 +1,29 @@
+html,
+body {
+	margin: 0;
+	height: 100%;
+	background: #000;
+	overflow: hidden;
+}
+
+body {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: system-ui, -apple-system, sans-serif;
+}
+
+#wall {
+	display: block;
+	touch-action: none; /* finger drags are touches, not page scrolls */
+	cursor: crosshair;
+}
+
+#message {
+	position: fixed;
+	inset: auto 0 2rem 0;
+	text-align: center;
+	color: #bbb;
+	font-size: 0.9rem;
+	pointer-events: none;
+}
