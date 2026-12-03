@@ -50,7 +50,7 @@ export function createParticles({ count, photoTexture }) {
 				prevC: col.element(i),
 				...u,
 				photos,
-				photosSampler: photos, // same node for texture and sampler (course pattern)
+				photosSampler: photos, // wgslFn needs the same texture node for the texture and its sampler
 			}).toVar();
 			pos.element(i).assign(out.element(0));
 			vel.element(i).assign(out.element(1));

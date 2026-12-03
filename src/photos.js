@@ -38,7 +38,7 @@ export async function loadPhotos(folder = 'photos/', size = 1024) {
 	tex.generateMipmaps = false;
 	tex.needsUpdate = true;
 
-	return { texture: tex, photos };
+	return tex;
 }
 
 async function fetchText(url) {

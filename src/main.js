@@ -53,7 +53,7 @@ async function init() {
 	};
 
 	showMessage('Loading photos…');
-	const { texture: photoTexture } = await loadPhotos();
+	const photoTexture = await loadPhotos();
 	showMessage('');
 
 	const params = new URLSearchParams(location.search);
