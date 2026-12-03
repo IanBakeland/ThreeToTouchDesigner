@@ -6,7 +6,9 @@
 
 import * as THREE from 'three/webgpu';
 
-export async function loadPhotos(folder = 'photos/', size = 1024) {
+// size = 512: the resolution of photo_lib/moviefilein_loader. 213 layers of 512 x 512 RGBA
+// are ~223 MB of GPU memory; 1024 would need ~890 MB.
+export async function loadPhotos(folder = 'photos/', size = 512) {
 	const csv = await fetchText(folder + 'photos.csv');
 	const [header, ...rows] = parseCsv(csv);
 	const photos = rows
@@ -24,7 +26,7 @@ export async function loadPhotos(folder = 'photos/', size = 1024) {
 	const data = new Uint8Array(layerBytes * photos.length);
 	bitmaps.forEach((bitmap, i) => {
 		ctx.clearRect(0, 0, size, size);
-		ctx.drawImage(bitmap, 0, 0, size, size); // TouchDesigner also stretches to 1024 x 1024
+		ctx.drawImage(bitmap, 0, 0, size, size); // TouchDesigner also stretches to 512 x 512
 		data.set(ctx.getImageData(0, 0, size, size).data, i * layerBytes);
 		bitmap.close();
 	});

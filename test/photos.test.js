@@ -11,8 +11,8 @@ test('quoted fields, commas inside quotes, "" escapes and CRLF line ends', () =>
 	assert.deepEqual(rows, [['id', 'title'], ['0', 'A, B'], ['1', 'NEW "ROMERO"']]);
 });
 
-test('the real photos.csv: 20 photos, every row as wide as the header', () => {
+test('the real photos.csv: 213 photos, every row as wide as the header', () => {
 	const [header, ...rows] = parseCsv(readFileSync(new URL('../public/photos/photos.csv', import.meta.url), 'utf8'));
-	assert.equal(rows.length, 20);
+	assert.equal(rows.length, 213);
 	for (const row of rows) assert.equal(row.length, header.length);
 });
