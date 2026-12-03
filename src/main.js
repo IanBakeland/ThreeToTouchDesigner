@@ -130,6 +130,8 @@ async function init() {
 
 	renderer.setAnimationLoop(() => {
 		const now = performance.now();
+		// Capped: after a hidden tab or a long hitch, one huge step would make the touch
+		// fades and the camera jump. The shader clamps its own spring step further.
 		const dt = Math.min((now - last) / 1000, 0.1);
 		last = now;
 

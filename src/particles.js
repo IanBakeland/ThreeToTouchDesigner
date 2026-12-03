@@ -42,6 +42,8 @@ export function createParticles({ count, photoTexture }) {
 
 	const compute = Fn(() => {
 		const i = instanceIndex;
+		// The GPU runs threads in groups of 64, so the last group can have threads past the
+		// end of the buffers; they must not read or write.
 		If(i.lessThan(count), () => {
 			const out = particleStep({
 				id: i,

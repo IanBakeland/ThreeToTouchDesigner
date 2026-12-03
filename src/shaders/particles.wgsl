@@ -285,6 +285,7 @@ fn particleStep(
 
 	var p = prevP.xyz;
 	var v = prevV.xyz;
+	// explicit Euler steps: a long frame would overshoot the spring, so never step more than 1/30 s
 	let dt = clamp(sim.x, 0.0, 1.0 / 30.0);
 
 	// natural frequency (rad/s): slow, and every particle a bit different

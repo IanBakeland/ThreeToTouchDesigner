@@ -67,10 +67,13 @@ export function createTouch(canvas, cfg, wallSize) {
 			if (best < 0) {
 				const free = slots.map((_, i) => i).filter((i) => !held[i]);
 				if (!free.length) continue;
+				// a new touch takes the weakest slot: an empty one, or else the formation that
+				// has faded the most, so a new visitor always gets a response
 				best = free.reduce((a, b) => (slots[b].s < slots[a].s ? b : a));
 				if (slots[best].s <= 0) { slots[best].x = x; slots[best].y = y; }
 			}
-			// follow the hand with a soft delay (Follow Delay), never rigidly
+			// follow the hand with a soft delay (Follow Delay), never rigidly; exponential
+			// smoothing with exp(-dt / lag) behaves the same at 60 and 120 fps
 			const k = cfg.followLag <= 0 ? 1 : 1 - Math.exp(-dt / cfg.followLag);
 			slots[best].x += (x - slots[best].x) * k;
 			slots[best].y += (y - slots[best].y) * k;
