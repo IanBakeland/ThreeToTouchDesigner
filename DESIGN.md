@@ -3,8 +3,9 @@
 How the web version of the A@W Materiaalmuur looks and behaves, the rules that keep it
 that way, how it maps onto the TouchDesigner original, and where it differs on purpose.
 
-**The TouchDesigner project `AW_materiaalmuur.toe` is the design reference.** There is no
-Figma file; when this document and TouchDesigner disagree, TouchDesigner wins.
+**The TouchDesigner project `AW_materiaalmuur.9.toe` is the design reference.** There is no
+Figma file; when this document and TouchDesigner disagree, TouchDesigner wins. The wall
+overlay and the phone page follow the A@W house style of TD's phone page (`page_html`).
 
 ## 1. Design direction
 
@@ -17,8 +18,11 @@ abstract image of light; up close it becomes a catalogue you can touch.
   pops or cuts.
 - **The hand reveals.** Touch turns the soft, mixed image into one sharp product. Letting
   go gives it back to the flow.
-- **No interface on the wall.** No buttons, labels or menus in normal use. The parameter
-  panel is a tool for the team and is hidden by default.
+- **A whisper of interface.** No buttons or menus on the wall. Only a small join panel
+  (how to use your phone) and a quiet name tag per phone zone, in the A@W style; `U` hides
+  both. The parameter panel is a tool for the team and is hidden by default.
+- **Your phone, your zone.** A visitor chooses on the phone; the wall answers in one zone
+  with the same number on both screens, so the link between the two is obvious.
 
 ## 2. Visual principles
 
@@ -46,12 +50,20 @@ A wall of 6 × 2.5 m, black background, seen by a camera that exactly fits the w
   the second strongest, so photos flow into each other.
 - **Organic warp**: one shared, slowly evolving noise field bends all forms the same way.
 - **Edge dust**: outside 1.2 sigma, particles stream outward and fade.
-- **Web**: 7 % of the particles are spread evenly over the whole wall at low alpha.
+- **Web and ambient currents**: 7 % of the particles are spread over the whole wall at low
+  alpha and drift along slow currents.
+- **Phone zones** (up to 6): a chosen category gathers in its own zone (radius 0.9 m). An
+  energy wave runs outward when a choice is made, particles are recruited mostly from
+  nearby and spiral in, and two or three photos of that category share the formation.
+  A chosen product forms one bigger, denser shape with a frayed edge (`edgeFray`).
+- **Filaments**: around a hand, fine curved streams (40 per hand, 3 % of the particles)
+  flow into the formation and glow slightly.
 - **Depth**: forms have volume (a lens shape) plus layered 3D turbulence, mostly in depth so
   photos stay readable. Points are scaled along the camera ray, so moving in depth does not
   blur the photo; depth shows through size, fade and the camera's parallax sway.
-- **Folds**: a field of ridged noise over the wall acts as fabric folds lit from the
-  top-left: crests catch light, creases fall into shadow.
+- **Folds**: a field of ridged noise over the wall, rendered into a 768 × 320 texture like
+  TD's `glsl_folds`, acts as fabric folds lit from the top-left: crests catch light,
+  creases fall into shadow.
 - **Sprites**: every particle is a tiny lit sphere (2.4 px at 1280 px wide) times its colour.
 - **Grade**: vibrance (lifts muted materials), soft S-curve contrast, warmth, exposure.
 
@@ -62,11 +74,15 @@ A wall of 6 × 2.5 m, black background, seen by a camera that exactly fits the w
 | Role | Value | Where |
 |---|---|---|
 | Background | `#000000` | `style.css`, `renderer.setClearColor`, `grade.wgsl` keeps black black |
-| Content | the 20 product photos, in 5 material groups: textile, carpet, stone, brick, wood/metal | `public/photos/` |
+| Content | the 213 product photos in 25 A@W categories | `public/photos/` |
+| A@W accent | `#E97903` (orange) | zone numbers, the phone address, selected states (`--accent`) |
+| Overlay / phone text | `#FFFFFF` titles, `#CFCFCF` body, `#8C8C8C` labels (`--muted`) | `src/wall/style.css`, `src/phone/phone.css` |
+| Panel background | black at 72 % with a 6 px blur, 3 px accent bar on the left | join panel |
 | Status text | `#bbbbbb` on black | `#message` in `style.css` |
 | Parameter panel | lil-gui's default dark theme | `gui.js` |
 
-There are no brand colours in the code: the exhibitors' materials are the palette.
+On the wall itself the exhibitors' materials are the palette; the orange accent is only
+used for small text that links the wall to a phone.
 
 **Grade** (`grade.wgsl`, defaults from TD): vibrance 0.6 (lifts muted stone, linen and metal
 much more than already colourful photos), contrast 0.25 (soft S-curve, black stays black),
@@ -88,8 +104,18 @@ would no longer match TouchDesigner.
 
 ## 5. Typography and on-screen text
 
-The wall itself shows no text. The only text is:
+All interface text uses **Helvetica** (`'Helvetica Neue', Helvetica, Arial`), like the TD
+phone page: bold **uppercase** for titles and names, light weight for running text, wide
+letter spacing for small labels.
 
+- the **join panel** (bottom left): "ARCHITECT@WORK" mark, the title "The material
+  network", one line of instructions and the phone address in orange, plus
+  "n / 6 zones in use". Shown only while the phone server is reachable;
+- the **zone tags**: "ZONE 03" (orange, small), the category (bold uppercase) and, when a
+  product is chosen, "PRODUCT · EXHIBITOR". Centred just above the zone, or below it when
+  there is no room at the top (TD's `labelCenter()` rule). They fade with the zone;
+- all overlay text scales with the screen: `--ui: clamp(11px, 0.85vw, 22px)`, so it stays
+  readable on a laptop and on a 6 m LED wall;
 - the **status line** (`#message`): `system-ui`, 0.9 rem, centred, 2 rem above the bottom
   edge, only visible while loading or when something is wrong. Messages are one short,
   plain sentence that says what happened and, if possible, what to do
@@ -97,7 +123,14 @@ The wall itself shows no text. The only text is:
 - the **parameter panel**: lil-gui's own type. Labels use Title Case and give the unit in
   brackets, e.g. `Form Radius Min (m)`, `Attack (s)`.
 
-TD's name labels (exhibitor and product title) are not ported; see §13.
+TD's particle name labels are not ported; the zone tags carry the names instead (§13).
+
+**Phone page** (`phone.html`): black page, A@W mark top left and the zone number top right
+(40 px, orange). Title 34 px bold uppercase. Categories are a two-column grid of cards with
+the category's first photo under a dark gradient (white text stays readable); a selected
+card turns orange with black text. Products are a list with an 84 × 56 thumbnail, title
+and exhibitor. A fixed status bar at the bottom says what is on the wall and has a
+"Clear my selection" button.
 
 ## 6. Layout and spacing
 
@@ -135,7 +168,12 @@ build up and dissolve smoothly.
 | Drag | The formation follows with a soft delay; it never snaps to the finger. |
 | Release (or the browser drops the pointer) | The formation dissolves over ~2.5 s. A touch can never stay stuck. |
 | Several fingers / people | Each gets its own formation, up to 8. Each frame a finger takes over the nearest formation within 0.8 m (`matchDist`), so a moving finger keeps its own. |
-| `H` / `T` / `F` | Panel, test touch, fullscreen. Ignored while typing in a panel field. |
+| Phone: choose a category | The phone shows its zone number; the zone fades in over 2.5 s with an energy wave and the category's photos gather. |
+| Phone: choose a product | Same zone, now one dense product shape; the tag adds product and exhibitor. |
+| Phone: change category | The old zone fades out first, then the new one fades in (no hard switch). |
+| Phone: clear, or quiet for 90 s | The zone fades out; it is handed to a waiting phone only after the fade. |
+| All 6 zones taken | The phone says it is waiting and gets the next free zone automatically. |
+| `H` / `T` / `U` / `F` | Panel, test touch, phone overlay, fullscreen. Ignored while typing in a panel field. |
 
 ## 8. Motion and animation guidelines
 
@@ -146,7 +184,10 @@ Approximate periods at flow speed 1:
 |---|---|---|
 | Form drift | 40–90 s per sway | `makeForm()` |
 | Form breathing | ~30 s | `makeForm()` |
-| Camera parallax | ~2 and ~3 min, ±1.5° | `camera.js` |
+| Camera parallax | ~2 and ~3 min; amplitude 0 by default in `.9` (`cameraSway`) | `camera.js` |
+| Zone in / out | 2.5 s (`zones.fade`), eased exponentially; zones drift a few cm | `zones.js` |
+| Filter event | wave → acceleration → redistribution → formation → settle, over a few seconds | `zoneEnergy()` |
+| Overlay | tags fade with their zone (CSS opacity 0.3 s); join panel rises in once (0.8 s) | `style.css` |
 | Photo change | every 20 s per form, cross-fade over the last 9 s | `imageCycle` |
 | Colour settling | ~0.7 s (small changes 0.06 s, so textures stay sharp) | `COLOR_TIME` |
 | Spring toward target | 0.8–2.0 rad/s, critically damped | `response`, `damping` |
@@ -181,16 +222,22 @@ are covered:
 - No flashing: the fastest visible change is a cross-fade of several seconds, well below
   the frequencies that can trigger photosensitive reactions.
 - The whole wall is the touch target; any spot works, with one finger or many.
-- Limits: the image itself has no non-visual equivalent, and `prefers-reduced-motion` is not
-  used (the slow motion is the content).
+- The zone tags are an `aria-live` region, so a screen reader hears which category appears.
+- **Phone page**: real `<button>`s with `aria-pressed` for the selected card / product, an
+  `aria-live` status line, a visible orange focus ring (`:focus-visible`), large touch
+  targets and `prefers-reduced-motion` support. Names are shown as text, not images.
+- Limits: the wall image itself has no non-visual equivalent, and the wall does not use
+  `prefers-reduced-motion` (the slow motion is the content).
 
 ## 11. Pipeline per frame
 
 ```
  pointer events ──► touch.js (slots, fades) ───────────────┐
-                                                          ▼  uniforms
+ phones ─► server ─SSE─► zones.js (fades) ─► zone texture ──┤  ──► overlay.js (HTML tags)
+ folds.js ─► fold texture (768 × 320) ─────────────────────┤
+                                                          ▼  uniforms + textures
  time += dt · flowSpeed ──► camera.js (sway)     particles.wgsl  (compute, 1 thread / particle)
-                                                   │  1. target = field(id, time, touches, photos)
+                                                   │  1. target = field(id, time, touches, zones, photos)
  photos.csv + JPGs ──► photos.js ──► texture array ─┤  2. state  = spring(last state → target)
                                                    ▼
                                  storage buffers pos / vel / col (vec4 × 400 000)
@@ -206,15 +253,19 @@ are covered:
 
 | TouchDesigner | Web | Notes |
 |---|---|---|
-| `photo_lib` (`table_photos`, `loader`, `tex_photos`) | `src/photos.js` | Texture array, layer = photo id. No colour conversion, like TD. |
-| `touch_input` (`panel_mouse`, `script_touches`) | `src/touch.js` | Same slot matching and fades; pointer events add real multi-touch. |
-| `particle_field` custom parameters | `src/config.js`, `src/gui.js` | Same names (camelCase), same defaults and ranges. |
-| `speed_time` → `null_time` | `time` in `src/main.js` | Integrated `flowSpeed`, loops at 10 000 s. |
+| `photo_lib` (`table_photos`, `table_groups`, `loader`, `tex_photos`) | `src/wall/photos.js`, `src/shared/library.js` | Texture array (512 × 512 per layer), layer = photo id. No colour conversion, like TD. |
+| `touch_input` (`panel_mouse`, `script_touches`) | `src/wall/touch.js` | Same slot matching and fades; pointer events add real multi-touch. |
+| `particle_field` / `filter_zones` custom parameters | `src/shared/config.js`, `src/wall/gui.js` | Same names (camelCase), same defaults and ranges. |
+| `speed_time` → `null_time` | `time` in `src/wall/main.js` | Integrated `flowSpeed`, loops at 10 000 s. |
+| `glsl_folds` | `src/wall/folds.js` + `folds.wgsl` | Same 768 × 320 texture, sampled by the field. |
+| `filter_zones/zones` (sessions, `Update`) | `server/zoneSessions.js` (sessions) + `src/wall/zones.js` (easing) | Split: sessions on the server, fades at frame rate on the wall. |
+| `filter_zones/webserver_filters` (port 9980) | `server/phoneServer.js` (same port as the page) | Same GET routes; the wall listens over SSE. |
+| `filter_zones/page_html` | `phone.html` + `src/phone/` | Same style; adds cover photos, zone number and a status bar. |
 | `geo_particles/pointgen_seed` + `glsl_field` | `particleStep()` part 1 in `particles.wgsl` | Line-by-line port. |
 | `feedback_sim` + `glsl_sim` | `particleStep()` part 2 | Same spring; the feedback is the storage buffer itself. |
 | `feedbackPOP` Initialize/Start, `parexec_reinit` | `particles.reset()` | Start: every particle on its target. Called on seed change. |
 | `pointsprite_points` + `glsl_sphere` | `SpriteNodeMaterial` + `sprite.wgsl` | Fixed pixel size (TD `sizeaffectedbyfov` off), alpha blending, no depth test. |
-| `cam_wall` | `src/camera.js` | Horizontal fov 40°, distance fits the wall, rx/ry sway around the wall centre. |
+| `cam_wall` | `src/wall/camera.js` | Horizontal fov 40°, distance fits the wall, rx/ry sway around the wall centre. |
 | `render_wall` (1280 × 533, rgba16float) | `pass(scene, camera)` | Half float; renders at screen resolution, point sizes scale with width. |
 | `glsl_grade` | `grade.wgsl` | Identical. |
 | `container_wall` (panel) | the canvas | Default `fill`: full window, wall 6 m wide, height = width × window aspect. `?fit=wall`: exactly 6 × 2.5 m with black bars, like TD. |
@@ -228,7 +279,12 @@ crossfades as TouchDesigner at that `null_time`.
 | What | Why |
 |---|---|
 | **Noise**: `TDSimplexNoise` is replaced by Ashima simplex noise × 1.1. | TD's noise source is not public. Measured in TD: same feature size (1.21 vs 1.22 zero crossings per unit), amplitude matched with the gain. Warp, fold and outline shapes are therefore alike, not identical. |
-| **Name labels** (`text_label`, `tex_labels`, `glsl_labels`, label particles) are not ported. | Off in the TD project (`Labelamount` = 0, `Labelopacity` = 0). The names are still in `photos.csv` for later. |
+| **Name labels** (`text_label`, `tex_labels`, `glsl_labels`, label particles) are not ported. | Off in the TD project (`Labelamount` = 0, `Labelopacity` = 0). |
+| **HTML overlay**: join panel and zone tags (new). | In TD the phone address is only in `LEESMIJ.txt`, so visitors could not know the wall reacts to phones. Kept small, A@W style, hideable (`U`). |
+| **Phone page** shows a zone number, cover photos and a status bar (new). | Links the phone to its tag on the wall and tells the visitor when it is waiting. |
+| **Phone server** runs inside Vite on the page's port instead of a Web Server DAT on 9980. | One command and one address; the API routes are the same. |
+| **Camera sway** is 0. | In `.9` the sway expressions are inactive (constant mode) and `Camerasway` is 0; the code keeps the sway so it can be turned on. |
+| **Test phone** (`testGroup`, `testSlot`) is a panel control, as in TD, but only affects this wall. | It fakes one phone locally without the server. |
 | `photoId`, `photoUV`, `blobW` attributes and the probe CHOP are not stored. | Only the labels used them. The first 8 particles stay invisible, like TD's probes. |
 | Glsl field and sim are one compute pass instead of two. | Same result, fewer buffers; the sim only ever reads its own particle's target. |
 | Fills the whole window by default: the wall gets taller on screens less wide than 2.4 : 1. | No black bars. Forms spread over the middle 45 % of the (taller) wall; the web and edge dust fill the rest. `?fit=wall` gives the exact TD framing. |
@@ -237,21 +293,24 @@ crossfades as TouchDesigner at that `null_time`.
 
 ## 14. Performance budget
 
-| Item | Budget | Measured (Apple M4, Chromium 156) |
+| Item | Budget | Measured (development Mac, 2048 × 1536) |
 |---|---|---|
 | Particles | 400 000 (TD default). `?points=` to change. | |
-| Compute | 18 simplex lookups + up to 8 forms per particle | 2.6–2.7 ms |
-| Draw + grade | alpha-blended sprites of ~2–5 px | 0.2 ms at 1280 × 800, 0.5 ms at 2560 × 1600 |
+| Compute | simplex lookups, up to 8 forms, 6 zones, 8 touches per particle | 2.3–3.2 ms without zones, 3.3–3.9 ms with 3 zones |
+| Fold texture | 768 × 320 pass per frame | ~0.36 ms |
+| Whole frame | | 2.8–4.2 ms without zones, 4.6–5.0 ms with 3 zones |
 | Pixel ratio | capped at 2 | |
-| Touches | 8 (two `mat4x4f` uniforms) | |
+| Touches / zones | 8 touches (two `mat4x4f` uniforms), 6 zones (25 × 3 float texture) | |
+| Overlay | DOM only; text rewritten only when a zone's content changes | not measurable in GPU time |
 
-A frame needs about 3 ms of a 16.7 ms (60 fps) or 8.3 ms (120 fps) budget.
+A frame needs 3–5 ms of a 16.7 ms (60 fps) or 8.3 ms (120 fps) budget. See README §9 for
+how this was measured and how much it varies.
 
 ## 15. Making design changes
 
 1. **Check TouchDesigner first.** If the change is in the TD project, port it from there
    (same names, constants, salts and order). If it is web-only, add it to §13.
-2. **New look parameters go in `src/config.js`** with a TD-style name, and in `gui.js` with a
+2. **New look parameters go in `src/shared/config.js`** with a TD-style name, and in `gui.js` with a
    Title Case label and unit.
 3. **Keep the principles** in §1–2: material colours only, slow eased motion, one light from
    the top-left, sharp photos.

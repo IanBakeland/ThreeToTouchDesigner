@@ -7,25 +7,32 @@ before changing code.
 ## 1. What this is
 
 A browser version of a TouchDesigner particle wall: 400 000 particles that form product
-photos and react to touch.
+photos, react to touch, and can be steered from visitors' phones (one zone per phone).
 
 **The TouchDesigner project is the source of truth for the look.**
-`AW_materiaalmuur.toe` (TouchDesigner 2025.33230), originally in
-`/Users/ian/Downloads/AW_materiaalmuur_delen/`. When the user says "make it look like
-TouchDesigner", compare with the live project, not with your own idea of it.
+`AW_materiaalmuur.9.toe` (TouchDesigner 2025.33230), in
+`/Users/ian/Downloads/AW_materiaalmuur_delen 2/`. (The first port was made from the older
+`AW_materiaalmuur.toe`.) When the user says "make it look like TouchDesigner", compare with
+the live project, not with your own idea of it.
 
 **Stack:** plain JavaScript (ES modules, no TypeScript, no framework), WGSL shaders,
 Three.js 0.187 `WebGPURenderer` + TSL (`wgslFn`, `instancedArray`, `pass`), lil-gui 0.21,
-Vite 8, Node's built-in test runner. See README §2 for why each is used.
+Vite 8 (also hosts the phone server as a plugin), Node's built-in test runner.
+See README §2 for why each is used.
 
 ## 2. Commands
 
 ```bash
 npm install        # once (Node ^20.19 or >=22.12)
-npm run dev        # dev server on http://localhost:5173
-npm test           # Node tests in test/ (touch slots, CSV parser)
+npm run dev        # wall on http://localhost:5173, phones on http://<LAN ip>:5173/phone
+npm test           # Node tests in test/ (touch slots, CSV parser, zone sessions)
 npm run build      # static build in dist/
-npm run preview    # serve dist/ on http://localhost:4173
+npm run preview    # serve dist/ on http://localhost:4173, phone server included
+
+# simulate a phone without a phone:
+curl "localhost:5173/api/select?sid=test1&g=0"      # category 0 in a zone
+curl "localhost:5173/api/product?sid=test1&p=5"     # product (photo id) 5
+# (a session without pings expires after 90 s)
 ```
 
 "Done" means: `npm test` and `npm run build` pass, the page runs with 0 console errors, and
@@ -34,12 +41,13 @@ conventions in section 4 by hand.
 
 ## 3. Rules
 
-1. **Port, don't reinvent.** Shader maths in `src/shaders/*.wgsl` is a line-by-line port of
+1. **Port, don't reinvent.** Shader maths in `src/wall/shaders/*.wgsl` is a line-by-line port of
    the GLSL in TouchDesigner. Keep the same names, constants, salts and order so a frame at
    the same time and seed matches TD. When TD changes, port the change the same way.
    Never "tidy up" hash salts or constants: that silently breaks the frame match.
-2. **Every tunable value lives in `src/config.js`**, with the TouchDesigner parameter name in
-   the comment. Defaults come from the TD project. No magic numbers in JS.
+2. **Every tunable value lives in `src/shared/config.js`**, with the TouchDesigner parameter
+   name in the comment. Defaults come from the TD project. No magic numbers in JS.
+   That file is also imported by the Node server: keep it plain data (no `window`, no DOM).
 3. **Shaders are WGSL files** imported with `?raw` and wrapped with `wgslFn()`.
    The **main function must be first** in the file (three parses the first declaration);
    helpers, structs and constants go below it. Parameters are matched **by name**.
@@ -48,11 +56,17 @@ conventions in section 4 by hand.
    tone mapping.
 6. Comment every file and every non-obvious block with what it is, **why** it is done that
    way, and which TD operator it ports. Explain shader changes in plain language to the user.
-7. Ask before adding a dependency. Current ones: `three`, `lil-gui`, `vite` (dev).
+7. Ask before adding a dependency. Current ones: `three`, `lil-gui`, `vite` (dev). The phone
+   server uses only Node built-ins.
 8. Never commit `node_modules/`, `dist/` or `.claude/settings.local.json`. Commit only when
    the user asks.
 9. Measure before optimising (section 9 snippet) and report the numbers. Do not claim a
    speed-up you did not measure.
+10. **Everything a phone sends is untrusted.** Validate it in `server/phoneServer.js`
+    (session id pattern, whole numbers) and in `zoneSessions.js` (ranges). Put names on the
+    page with `textContent`, never `innerHTML`.
+11. **Shared limits must match**: `MAX_ZONES` (config.js) and `MAX_GROUPS` (zones.js) are
+    also constants in `particles.wgsl`.
 
 ## 4. Coding conventions
 
@@ -81,25 +95,34 @@ conventions in section 4 by hand.
 | New parameter | Add to `config.js` (TD name in comment) → `gui.js` (Title Case label, unit) → pack into a free uniform component in `particles.update()` → document it in the `particles.wgsl` header. |
 | New input source (lidar, OSC, …) | Append its touches in wall meters to `rawTouches()` in `touch.js`. Handle disconnects so no touch stays held. |
 | Shader change | Port from TD if it exists there; otherwise add it to the "Differences" table in DESIGN.md §13. |
-| New photos | `public/photos/` + `photos.csv`; no code change. |
+| New photos | `public/photos/` + `photos.csv` + `groups.csv`; no code change (max 25 groups). |
+| New phone route | Add it to the route list in `server/phoneServer.js` (header comment + handler), the logic to `zoneSessions.js` with a test, the call to `src/phone/main.js`. |
+| New text on the wall | `src/wall/overlay.js` + `style.css`, following DESIGN.md §5 (A@W style). Hidden with `U`. |
 | Experiments | Keep them out of the main flow: a URL option (like `?fit=`) or a branch, documented in README. |
 
 ## 6. Map of the code
 
 | File | Ports (TouchDesigner) |
 |---|---|
-| `src/shaders/particles.wgsl` | `particle_field/geo_particles/glsl_field` + `glsl_sim` |
-| `src/shaders/sprite.wgsl` | `geo_particles/glsl_sphere` × `pointsprite_points` |
-| `src/shaders/grade.wgsl` | `particle_field/glsl_grade` |
-| `src/particles.js` | `geo_particles` (buffers, compute, sprites) |
-| `src/touch.js` | `touch_input/script_touches_callbacks` |
-| `src/camera.js` | `particle_field/cam_wall` |
-| `src/photos.js` | `photo_lib` |
-| `src/config.js`, `src/gui.js` | custom pars of `particle_field` (Field) and `touch_input` (Touch) |
-| `src/main.js` | `speed_time`, `render_wall`, `container_wall`; start-up, loop, keys, device loss |
-| `test/*.test.js` | — (Node tests for `touch.js` and `parseCsv`) |
+| `src/wall/shaders/particles.wgsl` | `particle_field/geo_particles/glsl_field` + `glsl_sim` |
+| `src/wall/shaders/folds.wgsl`, `src/wall/folds.js` | `geo_particles/glsl_folds` (768 × 320 texture) |
+| `src/wall/shaders/noise.wgsl` | stand-in for `TDSimplexNoise` (shared include) |
+| `src/wall/shaders/sprite.wgsl` | `geo_particles/glsl_sphere` × `pointsprite_points` |
+| `src/wall/shaders/grade.wgsl` | `particle_field/glsl_grade` |
+| `src/wall/particles.js` | `geo_particles` (buffers, compute, sprites) |
+| `src/wall/zones.js` | `filter_zones/zones` `Update()`: fades, drift → `uZone`, `uZoneInfo`, `uGroups` |
+| `src/wall/touch.js` | `touch_input/script_touches_callbacks` |
+| `src/wall/camera.js` | `particle_field/cam_wall` |
+| `src/wall/photos.js`, `src/shared/library.js` | `photo_lib` (`table_photos`, `table_groups`, loader) |
+| `src/shared/config.js`, `src/wall/gui.js` | custom pars of `particle_field` (Field), `touch_input` (Touch), `filter_zones` (Zones) |
+| `src/wall/main.js` | `speed_time`, `render_wall`, `container_wall`; start-up, loop, keys, device loss |
+| `src/wall/overlay.js`, `src/wall/phoneLink.js` | — (web only: join panel and zone tags) |
+| `server/phoneServer.js` | `filter_zones/webserver_filters` + its callbacks (port 9980 in TD) |
+| `server/zoneSessions.js` | `filter_zones/zones`: `Select`, `Product`, `Clear`, `Ping`, slot assignment |
+| `src/phone/` | `filter_zones/page_html` (the phone page) |
+| `test/*.test.js` | — (Node tests for `touch.js`, `parseCsv`, `zoneSessions`) |
 
-The visible wall size comes from `resize()` in `src/main.js` (`wall` object), not directly from
+The visible wall size comes from `resize()` in `src/wall/main.js` (`wall` object), not directly from
 `field.wallSizeY`: in the default `fill` mode the height follows the window. Shaders, touch
 and camera all use that `wall` object.
 
@@ -116,7 +139,10 @@ and camera all use that `wall` object.
 When the TD project is open and the `touchdesigner` MCP server is connected:
 
 - Read shaders: `get_dat_content` on `/project1/particle_field/geo_particles/glsl_field_compute`,
-  `.../glsl_sim_compute`, `/project1/particle_field/glsl_grade_pixel`, `.../glsl_sphere_pixel`.
+  `.../glsl_sim_compute`, `.../glsl_folds_pixel`, `/project1/particle_field/glsl_grade_pixel`,
+  `.../glsl_sphere_pixel`.
+- Phone logic: `/project1/filter_zones/zones` (sessions, slots, easing),
+  `.../webserver_filters_callbacks` (API), `.../page_html` (phone page).
 - Read parameters: `execute_code` with `{p.name: p.eval() for p in op('/project1/particle_field').customPars}`.
 - Current time: `op('/project1/particle_field/null_time')['time'].eval()`.
 - Reference frame: `execute_code` → `op('/project1/particle_field/null_output').cook(force=True)`,
@@ -136,7 +162,8 @@ When the TD project is open and the `touchdesigner` MCP server is connected:
 4. Compare side by side at the same size. Forms, positions, photos and crossfades should
    match; fold/warp details differ slightly (noise, DESIGN.md §13).
 
-Debug handles on `window.wall`: `time`, `stats.fps`, `renderer`, `particles`
+Debug handles on `window.wall`: `time`, `stats.fps`, `renderer`, `zones` (`zones.slots`),
+`particles`
 (`particles.buffers.pos.value` can be read with `renderer.getArrayBufferAsync()`),
 `renderPipeline`.
 
@@ -166,3 +193,7 @@ await device.queue.onSubmittedWorkDone();
 | FPS looks like 30 or lower in an automated browser | The tab is hidden and throttled: measure with the snippet in section 9. |
 | A formation stays on the wall after letting go | A pointer was not released: every exit path (`pointerup`, `pointercancel`, `lostpointercapture`) must delete it in `touch.js`. |
 | `npm test` fails importing a module | Tests run in Node: modules they import must not touch `window` / `document` at load time. |
+| Join panel never appears | No phone server (static host), or `/api/wall` is blocked. The wall keeps running without zones. |
+| Phone says "Can't reach the wall" | Phone on another network, a firewall blocks the port, or the server is not started with `host: true`. |
+| Phone zone shows the wrong category | `groups.csv` blocks (`start`, `count`) do not match `photos.csv`. |
+| GPU time measured with zones looks high | Each active zone adds work for every particle; compare with zones cleared (`wall.zones.setAssignments([])`). |
