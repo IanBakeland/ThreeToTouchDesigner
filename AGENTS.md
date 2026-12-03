@@ -17,7 +17,9 @@ the live project, not with your own idea of it.
 
 **Stack:** plain JavaScript (ES modules, no TypeScript, no framework), WGSL shaders,
 Three.js 0.187 `WebGPURenderer` + TSL (`wgslFn`, `instancedArray`, `pass`), lil-gui 0.21,
-Vite 8 (also hosts the phone server as a plugin), Node's built-in test runner.
+Vite 8 (also hosts the local phone server as a plugin), a Cloudflare Worker for the phones
+online (wrangler 4), uqr for the QR code, GitHub Actions → GitHub Pages, Node's built-in
+test runner.
 See README §2 for why each is used.
 
 ## 2. Commands
@@ -33,6 +35,12 @@ npm run preview    # serve dist/ on http://localhost:4173, phone server included
 curl "localhost:5173/api/select?sid=test1&g=0"      # category 0 in a zone
 curl "localhost:5173/api/product?sid=test1&p=5"     # product (photo id) 5
 # (a session without pings expires after 90 s)
+
+# the online phone server (Cloudflare Worker), see README §7:
+npx wrangler dev                                        # locally on :8787
+VITE_PHONE_SERVER=http://localhost:8787/ npm run build  # pages that talk to it
+curl "localhost:8787/api/select?room=testroom1234&sid=test1&g=0"
+npx wrangler deploy                                     # online (needs wrangler login)
 ```
 
 "Done" means: `npm test` and `npm run build` pass, the page runs with 0 console errors, and
@@ -56,17 +64,22 @@ conventions in section 4 by hand.
    tone mapping.
 6. Comment every file and every non-obvious block with what it is, **why** it is done that
    way, and which TD operator it ports. Explain shader changes in plain language to the user.
-7. Ask before adding a dependency. Current ones: `three`, `lil-gui`, `vite` (dev). The phone
-   server uses only Node built-ins.
+7. Ask before adding a dependency. Current ones: `three`, `lil-gui`, `uqr`, `vite` (dev),
+   `wrangler` (dev). The phone servers use only Node / Worker built-ins.
 8. Never commit `node_modules/`, `dist/` or `.claude/settings.local.json`. Commit only when
    the user asks.
 9. Measure before optimising (section 9 snippet) and report the numbers. Do not claim a
    speed-up you did not measure.
-10. **Everything a phone sends is untrusted.** Validate it in `server/phoneServer.js`
-    (session id pattern, whole numbers) and in `zoneSessions.js` (ranges). Put names on the
+10. **Everything a phone sends is untrusted.** Validate it in `server/hub.js` (session id
+    pattern, whole numbers), `worker/index.js` (room code) and `zoneSessions.js` (ranges). Put names on the
     page with `textContent`, never `innerHTML`.
 11. **Shared limits must match**: `MAX_ZONES` (config.js) and `MAX_GROUPS` (zones.js) are
     also constants in `particles.wgsl`.
+12. **Phone API changes go in `server/hub.js`**, so the local server and the Worker stay the
+    same. Only network glue belongs in `phoneServer.js` / `worker/index.js`. After a change
+    there, `npx wrangler deploy` again (GitHub Actions only deploys the pages).
+13. Stay inside the free Cloudflare plan: no Durable Object storage writes per request, no
+    extra requests per frame or per second from phones (README §7 has the budget).
 
 ## 4. Coding conventions
 
@@ -96,7 +109,7 @@ conventions in section 4 by hand.
 | New input source (lidar, OSC, …) | Append its touches in wall meters to `rawTouches()` in `touch.js`. Handle disconnects so no touch stays held. |
 | Shader change | Port from TD if it exists there; otherwise add it to the "Differences" table in DESIGN.md §13. |
 | New photos | `public/photos/` + `photos.csv` + `groups.csv`; no code change (max 25 groups). |
-| New phone route | Add it to the route list in `server/phoneServer.js` (header comment + handler), the logic to `zoneSessions.js` with a test, the call to `src/phone/main.js`. |
+| New phone route | Add it to `server/hub.js` (header comment + handler) with a test in `test/hub.test.js`, the logic to `zoneSessions.js` with a test, the call to `src/phone/main.js`. Redeploy the Worker. |
 | New text on the wall | `src/wall/overlay.js` + `style.css`, following DESIGN.md §5 (A@W style). Hidden with `U`. |
 | Experiments | Keep them out of the main flow: a URL option (like `?fit=`) or a branch, documented in README. |
 
@@ -117,10 +130,14 @@ conventions in section 4 by hand.
 | `src/shared/config.js`, `src/wall/gui.js` | custom pars of `particle_field` (Field), `touch_input` (Touch), `filter_zones` (Zones) |
 | `src/wall/main.js` | `speed_time`, `render_wall`, `container_wall`; start-up, loop, keys, device loss |
 | `src/wall/overlay.js`, `src/wall/phoneLink.js` | — (web only: join panel and zone tags) |
-| `server/phoneServer.js` | `filter_zones/webserver_filters` + its callbacks (port 9980 in TD) |
+| `server/hub.js` | `filter_zones/webserver_filters_callbacks` (routes and checks, no network code) |
+| `server/phoneServer.js` | the Web Server DAT itself (port 9980 in TD): local host of `hub.js` |
+| `worker/index.js`, `wrangler.toml` | — (web only: online host of `hub.js`, one Durable Object per room) |
+| `src/shared/phoneApi.js` | — (web only: API address local/online, the wall's room code) |
+| `.github/workflows/deploy.yml` | — (build + publish to GitHub Pages) |
 | `server/zoneSessions.js` | `filter_zones/zones`: `Select`, `Product`, `Clear`, `Ping`, slot assignment |
 | `src/phone/` | `filter_zones/page_html` (the phone page) |
-| `test/*.test.js` | — (Node tests for `touch.js`, `parseCsv`, `zoneSessions`) |
+| `test/*.test.js` | — (Node tests for `touch.js`, `parseCsv`, `zoneSessions`, `hub`) |
 
 The visible wall size comes from `resize()` in `src/wall/main.js` (`wall` object), not directly from
 `field.wallSizeY`: in the default `fill` mode the height follows the window. Shaders, touch
@@ -193,7 +210,10 @@ await device.queue.onSubmittedWorkDone();
 | FPS looks like 30 or lower in an automated browser | The tab is hidden and throttled: measure with the snippet in section 9. |
 | A formation stays on the wall after letting go | A pointer was not released: every exit path (`pointerup`, `pointercancel`, `lostpointercapture`) must delete it in `touch.js`. |
 | `npm test` fails importing a module | Tests run in Node: modules they import must not touch `window` / `document` at load time. |
-| Join panel never appears | No phone server (static host), or `/api/wall` is blocked. The wall keeps running without zones. |
+| Join panel never appears | No phone server: a build without `VITE_PHONE_SERVER` on a static host, the Worker not deployed, or the `PHONE_SERVER` variable missing in GitHub. The wall keeps running without zones. |
+| Phone says "Scan the QR code on the wall to start." | Online build, but the phone page was opened without `?room=`. |
+| Online: requests fail with a CORS error | The Worker answer has no `Access-Control-Allow-Origin` (check `json()` and the SSE response in `worker/index.js`), or `PHONE_SERVER` does not end in `/`. |
+| Online: zones reset to "nothing selected" | Cloudflare restarted the Durable Object (deploy, maintenance): state is in memory only, by design. |
 | Phone says "Can't reach the wall" | Phone on another network, a firewall blocks the port, or the server is not started with `host: true`. |
 | Phone zone shows the wrong category | `groups.csv` blocks (`start`, `count`) do not match `photos.csv`. |
 | GPU time measured with zones looks high | Each active zone adds work for every particle; compare with zones cleared (`wall.zones.setAssignments([])`). |

@@ -109,8 +109,11 @@ phone page: bold **uppercase** for titles and names, light weight for running te
 letter spacing for small labels.
 
 - the **join panel** (bottom left): "ARCHITECT@WORK" mark, the title "The material
-  network", one line of instructions and the phone address in orange, plus
-  "n / 6 zones in use". Shown only while the phone server is reachable;
+  network", a **QR code** (black on white, 9 × `--ui` wide, with a quiet border so phones
+  read it from a distance), one line of instructions, plus "n / 6 zones in use". Locally
+  the address is also shown in orange so it can be typed; online the address holds the
+  room code and is too long, so only the QR code. Shown only while the phone server is
+  reachable;
 - the **zone tags**: "ZONE 03" (orange, small), the category (bold uppercase) and, when a
   product is chosen, "PRODUCT · EXHIBITOR". Centred just above the zone, or below it when
   there is no room at the top (TD's `labelCenter()` rule). They fade with the zone;
@@ -222,7 +225,8 @@ are covered:
 - No flashing: the fastest visible change is a cross-fade of several seconds, well below
   the frequencies that can trigger photosensitive reactions.
 - The whole wall is the touch target; any spot works, with one finger or many.
-- The zone tags are an `aria-live` region, so a screen reader hears which category appears.
+- The zone tags are an `aria-live` region, so a screen reader hears which category appears;
+  faded-out tags are `aria-hidden`. The QR code is an image with a text label.
 - **Phone page**: real `<button>`s with `aria-pressed` for the selected card / product, an
   `aria-live` status line, a visible orange focus ring (`:focus-visible`), large touch
   targets and `prefers-reduced-motion` support. Names are shown as text, not images.
@@ -282,7 +286,9 @@ crossfades as TouchDesigner at that `null_time`.
 | **Name labels** (`text_label`, `tex_labels`, `glsl_labels`, label particles) are not ported. | Off in the TD project (`Labelamount` = 0, `Labelopacity` = 0). |
 | **HTML overlay**: join panel and zone tags (new). | In TD the phone address is only in `LEESMIJ.txt`, so visitors could not know the wall reacts to phones. Kept small, A@W style, hideable (`U`). |
 | **Phone page** shows a zone number, cover photos and a status bar (new). | Links the phone to its tag on the wall and tells the visitor when it is waiting. |
-| **Phone server** runs inside Vite on the page's port instead of a Web Server DAT on 9980. | One command and one address; the API routes are the same. |
+| **Phone server** runs inside Vite on the page's port instead of a Web Server DAT on 9980, or online as a Cloudflare Worker. | One command and one address locally; online, phones can use any network. The API routes are the same. |
+| **QR code with a room code** on the join panel (new). | Joining must take one scan; the room code keeps people elsewhere on the internet from steering the wall. |
+| **Phones ping every 30 s** instead of 15 s (timeout still 90 s). | Halves the requests on the free Cloudflare plan; two missed pings are still allowed. |
 | **Camera sway** is 0. | In `.9` the sway expressions are inactive (constant mode) and `Camerasway` is 0; the code keeps the sway so it can be turned on. |
 | **Test phone** (`testGroup`, `testSlot`) is a panel control, as in TD, but only affects this wall. | It fakes one phone locally without the server. |
 | `photoId`, `photoUV`, `blobW` attributes and the probe CHOP are not stored. | Only the labels used them. The first 8 particles stay invisible, like TD's probes. |

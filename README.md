@@ -27,7 +27,12 @@ can "pick up" a material with their hand and see the product appear clearly.
 
 **Why a web version.** TouchDesigner needs a Windows or Mac machine with a licence and the
 `.toe` file. The web version runs from a plain folder of static files in any browser with
-WebGPU, so it can be shown, shared and tested without TouchDesigner.
+WebGPU, so it can be shown, shared and tested without TouchDesigner. It runs in two ways:
+
+- **Online**: the wall and phone page on GitHub Pages, the phone zones through a small
+  Cloudflare Worker. Visitors scan a QR code on the wall; any network works.
+- **Local** (back-up without internet): `npm run dev` on the wall computer; phones on the
+  same Wi-Fi.
 
 ## 2. Technology stack
 
@@ -39,12 +44,17 @@ WebGPU, so it can be shown, shared and tested without TouchDesigner.
 | **[Three.js](https://threejs.org) 0.187** (`three/webgpu`, `three/tsl`) | Renderer, camera, sprites, storage buffers, render pipeline | Handles the WebGPU boilerplate (devices, pipelines, buffers). Its `wgslFn()` lets the hand-written WGSL be used as-is. |
 | **[lil-gui](https://lil-gui.georgealways.com) 0.21** | The parameter panel (press `H`) | Small, no dependencies, and maps directly onto the "Field", "Touch" and "Zones" parameter pages of TouchDesigner. |
 | **[Vite](https://vite.dev) 8** (dev only) | Dev server with live reload, production build, runs the phone server | Fast, imports shader files as text with `?raw`, and has a plugin hook for its Node server. |
-| **Vite plugin** (`server/`, Node built-ins only) | HTTP API for phones + Server-Sent Events to the wall | Vite already runs a Node server; one plugin adds the routes, so one command starts everything on one port. |
+| **Vite plugin** (`server/`, Node built-ins only) | Local phone API + Server-Sent Events to the wall | Vite already runs a Node server; one plugin adds the routes, so one command starts everything on one port, without internet. |
+| **[Cloudflare Workers](https://developers.cloudflare.com/workers/) + Durable Objects** (`worker/`) | Online phone API, one Durable Object per wall ("room") | GitHub Pages cannot run code; this runs the same `server/hub.js` for free. See §8. |
+| **[wrangler](https://developers.cloudflare.com/workers/wrangler/) 4** (dev only) | Runs the Worker locally and deploys it | Cloudflare's own tool. |
+| **[uqr](https://github.com/unjs/uqr) 0.1** | The QR code on the wall | Tiny, no dependencies, MIT. Writing a QR encoder by hand is not worth it. |
+| **GitHub Pages + GitHub Actions** | Hosting of the wall and phone page | Free, https (needed for WebGPU), deploys on every push. |
 | **HTML/CSS overlay** | Join panel and zone tags on the wall, the phone page | Text stays sharp at any size, is readable for screen readers and costs no GPU time. |
 | **Node.js test runner** (`node:test`) | `npm test` | Built into Node, so tests need no extra package. |
 
-**APIs and services:** no external services. The only API is the project's own phone API
-(`server/phoneServer.js`, see section 3). The photos are static files in `public/photos/`.
+**APIs and services:** the project's own phone API (`server/hub.js`, see section 3), hosted
+locally by Vite or online on Cloudflare (free plan). GitHub Pages serves the files. The
+photos are static files in `public/photos/`.
 
 **Hardware:** a computer with a WebGPU-capable GPU and a screen. Input is a mouse or a
 touch screen (multi-touch works through pointer events). Phones only need a browser
@@ -55,8 +65,16 @@ place where it would plug in.
 ## 3. Architecture overview
 
 There are three programs: the **wall** (a browser page with WebGPU), the **phone page**
-(any phone browser) and a small **phone server** (Node, inside Vite). The wall works on
-its own; the server only adds the phone zones.
+(any phone browser) and a small **phone server**. The wall works on its own; the server
+only adds the phone zones. The server logic (`server/hub.js` + `zoneSessions.js`) has no
+network code, so two hosts can run it:
+
+| | Local | Online |
+|---|---|---|
+| Pages | Vite (`npm run dev` / `preview`) | GitHub Pages |
+| Phone server | `server/phoneServer.js` (Vite plugin) | `worker/index.js` (Cloudflare Worker + Durable Object) |
+| How phones join | same Wi-Fi, QR code or typed address | QR code with the wall's room code, any network |
+| Chosen by | no `VITE_PHONE_SERVER` at build time | `VITE_PHONE_SERVER` = the Worker's address |
 
 ```
  phone page (src/phone/) ── GET /api/select|product|ping ──►  server/phoneServer.js
@@ -94,10 +112,15 @@ The particle state (position, velocity, colour) never leaves the GPU. The CPU se
 80 numbers per frame plus a 25 × 3 zone texture.
 
 **Phone flow.** A phone picks a category (`/api/select`) or one product (`/api/product`)
-and pings every 15 s while a filter is chosen. The server gives it one of 6 zones, or lets
+and pings every 30 s while a filter is chosen. The server gives it one of 6 zones, or lets
 it wait when all are taken. A phone that stays quiet for 90 s loses its zone; a freed zone
 is only handed out again after the 2.5 s fade. The server pushes the slot list to the wall
 over SSE whenever it changes. These rules are a port of `filter_zones/zones` in TD.
+
+**Rooms (online).** Every wall has a random room code (16 characters, kept in the wall
+browser's `localStorage`, or set with `?room=`). The QR code holds it
+(`phone.html?room=…`), and the Worker gives every room its own Durable Object. Someone
+who has not seen the wall cannot guess the code, so cannot steer it.
 
 ## 4. Project structure
 
@@ -130,9 +153,15 @@ src/
       grade.wgsl            colour grade (port of glsl_grade)
   phone/
     main.js, phone.css      the phone page: categories, products, zone number, status
+  shared/phoneApi.js        where the phone API is (local or Worker) and the wall's room code
 server/
-  phoneServer.js            Vite plugin: phone API + SSE stream (port of the Web Server DAT)
+  hub.js                    the phone API without network code: checks, sessions, wall events
   zoneSessions.js           which phone owns which zone (pure logic, tested)
+  phoneServer.js            local host: Vite plugin (port of TD's Web Server DAT)
+worker/
+  index.js                  online host: Cloudflare Worker + Durable Object per room
+wrangler.toml               Cloudflare config
+.github/workflows/deploy.yml  build and publish to GitHub Pages
 public/photos/              213 product photos + photos.csv + groups.csv
 test/                       Node tests: touch slots, CSV parser, zone sessions
 docs/wall.png               screenshot used in this README
@@ -182,8 +211,19 @@ Open the address Vite prints (usually http://localhost:5173).
 
 **Phones.** The dev server listens on the local network (`host: true`). The wall shows the
 phone address in its join panel (e.g. `192.168.1.20:5173/phone`); a phone on the same
-Wi-Fi opens it, picks a category and sees its zone number. To try it without a phone, open
-http://localhost:5173/phone in a second window, or use the *Test Phone* fields in the panel.
+Wi-Fi scans the QR code or opens the address, picks a category and sees its zone number.
+To try it without a phone, open http://localhost:5173/phone in a second window, or use the
+*Test Phone* fields in the panel.
+
+**Trying the online version locally** (Worker on your own machine):
+
+```bash
+npx wrangler dev                                          # Worker on http://localhost:8787
+VITE_PHONE_SERVER=http://localhost:8787/ npm run build    # in a second terminal
+npm run preview                                           # wall on http://localhost:4173
+```
+
+The wall now shows a QR code with its room code and talks to the local Worker.
 
 **Controls**
 
@@ -221,19 +261,52 @@ npm run preview    # serve dist/ on http://localhost:4173 to check it
 wall works from any web server, in a sub folder, or on a static host. WebGPU needs a
 secure context: open the wall over **https** or from `localhost`.
 
-**The phone zones need the Node server.** A plain static host has no `/api`: the wall then
-runs normally but hides the join panel. For an installation with phones, run
-`npm run build && npm run preview` (or `npm run dev`) on the wall computer and open the
-wall at `http://localhost:4173` on that same computer, so WebGPU gets its secure context.
-Phones use the LAN address; they do not need WebGPU.
+### Online: GitHub Pages + Cloudflare (once)
 
-**Network security.** The server listens on every network card so phones can reach it.
-Use it only on a trusted (event) network: there is no login, and anyone on the network can
-pick a zone. The API only accepts validated session ids and whole numbers, and only reads
-the photo CSV files.
+1. **Cloudflare**: make a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), then
+   ```bash
+   npx wrangler login     # opens the browser once
+   npx wrangler deploy    # prints the address, e.g. https://aw-materiaalmuur-phones.<name>.workers.dev
+   ```
+2. **GitHub**: in the repository, Settings → Pages → Source: **GitHub Actions**.
+   Settings → Secrets and variables → Actions → **Variables** → New variable
+   `PHONE_SERVER` = the Worker address from step 1, ending in `/`.
+3. Push to `main` (or run the workflow by hand under *Actions*). The workflow tests, builds
+   and publishes; the site is at `https://<user>.github.io/<repo>/`.
+
+After that, every push to `main` updates the site. Run `npx wrangler deploy` again only
+when `worker/`, `server/hub.js`, `server/zoneSessions.js` or the photo CSV files change.
+
+**On the day:** open the wall on the wall computer in Chrome or Edge, fullscreen (`F`).
+The QR code stays the same after a reload (the room code is kept in that browser). To get a
+new code (e.g. if a photo of the QR code ends up online), open the wall once with
+`?room=<new code of 8–64 letters or digits>`, or clear the site data.
+
+**Free plan limits** (Cloudflare, per day): 100 000 Worker requests and 100 000 Durable
+Object requests. A visitor who plays for about 3 minutes makes about 10–15 requests (a few
+choices + a ping every 30 s). With 6 000 visitors and roughly 1 in 4 using it, that is about
+20 000 a day. If a limit is reached anyway, phones get an error until the next day (UTC)
+and the wall keeps running without zones; Cloudflare does not charge on the free plan.
+The connected wall keeps its Durable Object awake: about 10 800 of the 13 000 free
+GB-seconds per day if the wall is connected 24 hours.
+
+### Local: without internet
+
+For a venue without internet, run `npm run build && npm run preview` (or `npm run dev`) on
+the wall computer and open the wall at `http://localhost:4173` on that computer, so WebGPU
+gets its secure context. Phones on the same Wi-Fi scan the QR code or type the address.
+
+**Network security.** Locally the server listens on every network card so phones can
+reach it: use it only on a trusted (event) network; anyone on that network can pick a
+zone. Online, only people who scanned the wall's QR code can (room code). Both hosts
+only accept validated session ids, room codes and whole numbers, and send no personal
+data: a phone is a random id. Anyone could still use up the free daily requests by
+flooding the Worker; Cloudflare's paid plan or a rate-limit rule would fix that if it
+ever happens.
 
 The build is about 0.9 MB of JavaScript for the wall (253 kB gzipped; almost all of it
-Three.js), 3 kB for the phone page, plus 11 MB of photos.
+Three.js; the QR encoder adds 11 kB), 3 kB for the phone page, plus 11 MB of photos.
+The Worker is 34 kB.
 
 For an installation: open the wall in Chrome or Edge in kiosk / fullscreen mode
 (`F`). If the GPU is reset while it runs, the page reloads itself (see section 10).
@@ -249,11 +322,43 @@ For an installation: open the wall in Chrome or Edge in kiosk / fullscreen mode
 | **Raw colour pipeline** (no sRGB conversion, no tone mapping) | TD samples the JPEG bytes as they are and shows the output as it is. Any conversion makes the colours washed out or too dark. | Deliberately against Three.js's defaults; see DESIGN.md §4. |
 | **Sprite sphere computed per pixel** | TD reads a 64 × 64 sphere texture; the same formula per pixel needs no texture. | Costs a few instructions per pixel; drawing is still only 0.2–0.5 ms. |
 | **Plain JavaScript, no framework** | There is one canvas and one panel; there is no UI state that a framework would help with. | No type checking. |
-| **Phone server as a Vite plugin, no Express / WebSocket library** | Same port and command as the page; Node's `http` is enough for 4 GET routes. | Phones need `dev` or `preview` running; a static host has no phones. |
+| **Phone server as a Vite plugin, no Express / WebSocket library** | Same port and command as the page; Node's `http` is enough for 4 GET routes. Works without internet. | Phones must be on the same Wi-Fi. |
+| **Online: Cloudflare Worker + Durable Object** (instead of Firebase or WebRTC, see below) | Free, runs the same `hub.js` as the local server, one consistent zone list per wall. | One more service to set up (`wrangler deploy`); needs internet at the venue. |
+| **Room code in the QR code** | A public site must not let anyone on the internet steer the wall. Only people who see the wall get the code. | A photo of the QR code shared online would leak it: change the room then (§7). |
+| **State in memory, not stored** | The zones only matter for minutes; storing them would cost writes on the free plan. | If Cloudflare restarts the Durable Object, phones see "nothing selected" and choose again. |
 | **SSE (server → wall), plain GET (phone → server)** | Data flows one way to the wall; `EventSource` reconnects by itself. GET routes match the TD Web Server DAT API. | Two channels instead of one WebSocket. |
 | **Zone sessions on the server, zone easing on the wall** | Sessions must be shared by all phones; the fades must run at frame rate. TD did both in one script. | The rules live in two files (`zoneSessions.js`, `zones.js`). |
 | **Fold relief as a texture pass** (`folds.js`) | TD renders `glsl_folds` into a 768 × 320 texture and the field samples it. Kept the same for fidelity. | Measured: no speed gain over computing it per particle at 400 000 particles (see section 9). |
-| **Dependencies kept to three** | Each one has a clear job (renderer, panel, dev server). | — |
+| **Few dependencies** | Each one has a clear job: renderer, panel, QR code; dev server and Worker tool for development. | — |
+
+**Why Cloudflare, and not Firebase or WebRTC**
+
+For the visitor all three feel the same: scan the QR code, choose, and the zone appears
+within a second. The differences are in reliability and limits, for an expected 6 000
+visitors:
+
+| | Cloudflare Worker (chosen) | Firebase Realtime Database | WebRTC (phone ↔ wall directly) |
+|---|---|---|---|
+| Server needed | yes, one small Worker | no own code, Google's database | **still yes**: a "signalling" server to set up every connection |
+| Free limit | 100 000 requests / day | **100 connections at the same time** | depends on the signalling server |
+| What happens at the limit | errors until the next day | new phones are refused **at the busiest moment** | — |
+| Mobile data / strict Wi-Fi | works (normal https) | works | often fails without an extra relay ("TURN") server, usually paid |
+| Wall reload | phones keep their zone | phones keep their zone | every phone loses its connection |
+| Who assigns the zones | the server (`hub.js`, same as locally) | the wall browser | the wall browser |
+| Extra code in the pages | none | Firebase SDK (~100 kB) | WebRTC + reconnect logic |
+
+**Why not WebRTC:** WebRTC would let phones talk to the wall directly, but it does not
+remove the server (a signalling server is still needed to set up each connection), it
+often fails on mobile networks and venue Wi-Fi without a paid relay server, and all
+phones drop when the wall reloads. A small server is simpler and more reliable.
+
+**Why not Firebase:** it would work, but its free plan allows only 100 open connections
+at the same time, which a busy moment at the fair could reach; server code (Cloud
+Functions) needs a paid plan with a credit card; and the pages would load a much larger SDK.
+
+**Why Cloudflare:** free, far inside its daily limits for this fair, the Durable Object
+gives every wall one consistent zone list, and it runs the exact same `server/hub.js` as
+the local server, so both are tested by the same `npm test`.
 
 **Technical challenges and how they were solved**
 
@@ -290,6 +395,14 @@ npm run build      # must pass without errors
 - `zoneSessions.test.js`: phones get zones in order and a third waits, a freed zone waits
   for the fade, quiet phones expire while pinging ones stay, a product sets its own
   category, and invalid input changes nothing or clears.
+- `hub.test.js` (shared by the local server and the Worker): bad session ids, numbers and
+  routes are refused, and a wall gets the zones at once and then only changes.
+
+**Checked by hand for the online version:** with `wrangler dev` and a production build
+pointing at it: rooms are kept apart, invalid rooms and session ids are refused, the CORS
+header is set, the wall's QR code decodes to `phone.html?room=<code>` (checked with the
+browser's `BarcodeDetector`), a choice on the phone page appears on the wall, and a phone
+page without a room code asks to scan the QR code. 0 console errors.
 
 **What is checked by hand**
 
@@ -321,6 +434,8 @@ that way.
 - No automated test for the GPU code or for the look.
 - Real touch screens and multi-touch were not tested in this round; pointer events were
   simulated.
+- The Worker was only run locally (`wrangler dev`), not yet on Cloudflare itself, and the
+  phones were simulated (a mobile-size browser window and `curl`), not real phones.
 - The restart after a GPU reset was tested by calling the handler directly, not by a real
   GPU crash.
 
@@ -342,6 +457,12 @@ that way.
 - When the SSE connection drops, the wall fades all phone zones out and hides the join
   panel; `EventSource` reconnects and the server re-sends the real state.
 - A phone gets a random session id kept in `localStorage`, so a reload keeps its zone.
+- The Worker only expires quiet phones while a wall is connected (once a second); without
+  a wall nothing needs to be shown, and the next request catches up.
+- Every 20 s the event stream sends a comment line, so proxies do not close an idle stream
+  and a wall that went away is noticed.
+- `npm audit` reports a `ws` advisory inside `wrangler`/`miniflare`. It only affects the
+  local Worker dev tool, never the published pages or the Worker.
 
 **Known issues and limitations**
 
@@ -349,10 +470,10 @@ that way.
 - Fold, warp and outline details differ slightly from TD (noise, see section 8).
 - The name labels of TD are not ported (they are switched off in the TD project); the
   HTML zone tags show the names instead.
-- Phones only work while `npm run dev` or `npm run preview` runs; not on a static host.
-- No QR code on the join panel (the address must be typed); it would need a dependency.
-- Tested with a simulated phone (a mobile-size browser window and `curl`), not yet on a
-  real phone over Wi-Fi.
+- Online phones need internet at the venue; without it, use the local mode.
+- The QR code is the only way to join online (the address with the room code is too long
+  to type).
+- Not yet tested on real phones or on the deployed Worker (see section 9).
 - No lidar / sensor input yet; only mouse and touch.
 
 **Possible future improvements**
@@ -362,9 +483,7 @@ that way.
   itself. Measured: 1 form costs 1.4 ms of compute, 5 forms 2.4 ms. A small extra pass could
   save part of that, but it would break the line-by-line match with TD, and the frame budget
   is not tight. Worth doing only if the wall must run on a much weaker GPU.
-- **QR code** on the join panel, so visitors do not have to type the address.
-- **Lint and format checks** (ESLint, Prettier). Not added, to keep the dependencies at
-  three.
+- **Lint and format checks** (ESLint, Prettier). Not added, to keep the dependencies few.
 
 ## 11. Additional documentation
 
@@ -379,4 +498,4 @@ that way.
 - Original TouchDesigner project: A@W Materiaalmuur.
 - Product photos: the exhibitors listed in `public/photos/photos.csv`.
 - 3D simplex noise: Ashima Arts / Stefan Gustavson (MIT licence), in `src/wall/shaders/noise.wgsl`.
-- [Three.js](https://threejs.org) (MIT), [lil-gui](https://lil-gui.georgealways.com) (MIT), [Vite](https://vite.dev) (MIT).
+- [Three.js](https://threejs.org) (MIT), [lil-gui](https://lil-gui.georgealways.com) (MIT), [Vite](https://vite.dev) (MIT), [uqr](https://github.com/unjs/uqr) (MIT), [wrangler](https://github.com/cloudflare/workers-sdk) (MIT OR Apache-2.0).
