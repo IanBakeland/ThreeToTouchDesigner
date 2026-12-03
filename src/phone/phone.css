@@ -1,8 +1,9 @@
 /* Phone filter page. A@W house style, same as the TouchDesigner page: black, white,
-   one orange accent, bold uppercase Helvetica. See DESIGN.md "Phone page". */
+   an orange accent, blue highlighted text, bold uppercase Helvetica. See DESIGN.md "Phone page". */
 
 :root {
-	--accent: #e97903;
+	--accent: #e97903; /* A@W orange: bars, borders, focus ring */
+	--accent-text: #0072b6; /* Belgium blue: highlighted text */
 	--muted: #8c8c8c;
 	--line: #2a2a2a;
 	--pad: 16px;
@@ -76,7 +77,7 @@ button:focus-visible {
 	font-size: 40px;
 	font-weight: 700;
 	line-height: 1;
-	color: var(--accent);
+	color: var(--accent-text);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -233,7 +234,7 @@ h2 {
 }
 
 .prod[aria-pressed='true'] .t {
-	color: var(--accent);
+	color: var(--accent-text);
 }
 
 /* ---------- status bar (always visible at the bottom) ---------- */
@@ -258,7 +259,7 @@ h2 {
 }
 
 .status b {
-	color: var(--accent);
+	color: var(--accent-text);
 	font-weight: 700;
 	font-size: 14px;
 	letter-spacing: 0.04em;

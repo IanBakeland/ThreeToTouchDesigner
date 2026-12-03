@@ -75,14 +75,20 @@ A wall of 6 × 2.5 m, black background, seen by a camera that exactly fits the w
 |---|---|---|
 | Background | `#000000` | `style.css`, `renderer.setClearColor`, `grade.wgsl` keeps black black |
 | Content | the 213 product photos in 25 A@W categories | `public/photos/` |
-| A@W accent | `#E97903` (orange) | zone numbers, the phone address, selected states (`--accent`) |
+| A@W accent | `#E97903` (orange) | join panel bar, selected card, focus ring (`--accent`) |
+| Highlighted text | `#0072B6` (Belgium blue: RGB 0 114 182, CMYK 100 34 0 10, Pantone 300) | zone numbers, the phone address, chosen category / product (`--accent-text`) |
 | Overlay / phone text | `#FFFFFF` titles, `#CFCFCF` body, `#8C8C8C` labels (`--muted`) | `src/wall/style.css`, `src/phone/phone.css` |
 | Panel background | black at 72 % with a 6 px blur, 3 px accent bar on the left | join panel |
 | Status text | `#bbbbbb` on black | `#message` in `style.css` |
 | Parameter panel | lil-gui's default dark theme | `gui.js` |
 
 On the wall itself the exhibitors' materials are the palette; the orange accent is only
-used for small text that links the wall to a phone.
+used for small details that link the wall to a phone.
+
+**Contrast note:** `#0072B6` on black is about 4.1 : 1. That passes WCAG AA for large or
+bold text from 18.7 px (the phone's zone number, the wall's phone address), but not for the
+smallest labels ("ZONE 03" on the wall, 12–14 px on the phone). Keep blue text large and
+bold.
 
 **Grade** (`grade.wgsl`, defaults from TD): vibrance 0.6 (lifts muted stone, linen and metal
 much more than already colourful photos), contrast 0.25 (soft S-curve, black stays black),
@@ -111,10 +117,10 @@ letter spacing for small labels.
 - the **join panel** (bottom left): "ARCHITECT@WORK" mark, the title "The material
   network", a **QR code** (black on white, 9 × `--ui` wide, with a quiet border so phones
   read it from a distance), one line of instructions, plus "n / 6 zones in use". Locally
-  the address is also shown in orange so it can be typed; online the address holds the
+  the address is also shown in blue so it can be typed; online the address holds the
   room code and is too long, so only the QR code. Shown only while the phone server is
   reachable;
-- the **zone tags**: "ZONE 03" (orange, small), the category (bold uppercase) and, when a
+- the **zone tags**: "ZONE 03" (blue, small), the category (bold uppercase) and, when a
   product is chosen, "PRODUCT · EXHIBITOR". Centred just above the zone, or below it when
   there is no room at the top (TD's `labelCenter()` rule). They fade with the zone;
 - all overlay text scales with the screen: `--ui: clamp(11px, 0.85vw, 22px)`, so it stays
@@ -129,7 +135,7 @@ letter spacing for small labels.
 TD's particle name labels are not ported; the zone tags carry the names instead (§13).
 
 **Phone page** (`phone.html`): black page, A@W mark top left and the zone number top right
-(40 px, orange). Title 34 px bold uppercase. Categories are a two-column grid of cards with
+(40 px, blue). Title 34 px bold uppercase. Categories are a two-column grid of cards with
 the category's first photo under a dark gradient (white text stays readable); a selected
 card turns orange with black text. Products are a list with an 84 × 56 thumbnail, title
 and exhibitor. A fixed status bar at the bottom says what is on the wall and has a

@@ -2,7 +2,8 @@
    Overlay style = A@W house style of the phone page (DESIGN.md "Wall overlay"). */
 
 :root {
-	--accent: #e97903;
+	--accent: #e97903; /* A@W orange: bars, borders, focus ring */
+	--accent-text: #0072b6; /* Belgium blue: highlighted text */
 	--muted: #8c8c8c;
 	/* overlay text grows with the screen: readable on a laptop and on a 6 m LED wall */
 	--ui: clamp(11px, 0.85vw, 22px);
@@ -99,7 +100,7 @@ body {
 .join-url {
 	font-weight: 700;
 	font-size: 1.45em;
-	color: var(--accent);
+	color: var(--accent-text);
 	margin: 0.25em 0 0.6em;
 	font-variant-numeric: tabular-nums;
 }
@@ -150,7 +151,7 @@ body {
 	font-size: calc(var(--ui) * 0.8);
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
-	color: var(--accent);
+	color: var(--accent-text);
 	font-weight: 700;
 	margin-bottom: 0.2em;
 }
