@@ -7,6 +7,9 @@ Touch the wall and the material under your hand gathers into a sharp, dense prod
 shape; let go and it dissolves back into the flow. Visitors can also **choose a category
 or product on their phone**: it gathers in their own zone on the wall, with a name tag.
 
+**Live:** https://ianbakeland.com/ThreeToTouchDesigner/ (WebGPU browser needed; scan the QR
+code on the wall with a phone)
+
 ![The wall at ?fit=wall: product photos as drifting particle clouds; on the left a material gathers under a held touch](docs/wall.png)
 
 ---
@@ -434,8 +437,9 @@ that way.
 - No automated test for the GPU code or for the look.
 - Real touch screens and multi-touch were not tested in this round; pointer events were
   simulated.
-- The Worker was only run locally (`wrangler dev`), not yet on Cloudflare itself, and the
-  phones were simulated (a mobile-size browser window and `curl`), not real phones.
+- The live chain (GitHub Pages → QR code → phone page → Cloudflare Worker → wall) was
+  checked in a desktop browser with a mobile-size window as the phone, not yet with real
+  phones on mobile data.
 - The restart after a GPU reset was tested by calling the handler directly, not by a real
   GPU crash.
 
@@ -473,7 +477,7 @@ that way.
 - Online phones need internet at the venue; without it, use the local mode.
 - The QR code is the only way to join online (the address with the room code is too long
   to type).
-- Not yet tested on real phones or on the deployed Worker (see section 9).
+- Not yet tested on real phones (see section 9).
 - No lidar / sensor input yet; only mouse and touch.
 
 **Possible future improvements**
