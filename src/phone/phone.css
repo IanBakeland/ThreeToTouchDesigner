@@ -1,9 +1,8 @@
-/* Phone filter page. A@W house style, same as the TouchDesigner page: black, white,
-   an orange accent, blue highlighted text, bold uppercase Helvetica. See DESIGN.md "Phone page". */
+/* Phone filter page. A@W house style of the TouchDesigner page (black, white, bold
+   uppercase Helvetica), with one Belgium blue accent. See DESIGN.md "Phone page". */
 
 :root {
-	--accent: #e97903; /* A@W orange: bars, borders, focus ring */
-	--accent-text: #0072b6; /* Belgium blue: highlighted text */
+	--accent: #0072b6; /* Belgium blue (Pantone 300): highlighted text, bars, borders */
 	--muted: #8c8c8c;
 	--line: #2a2a2a;
 	--pad: 16px;
@@ -77,7 +76,7 @@ button:focus-visible {
 	font-size: 40px;
 	font-weight: 700;
 	line-height: 1;
-	color: var(--accent-text);
+	color: var(--accent);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -162,15 +161,7 @@ h2 {
 }
 
 .chip[aria-pressed='true']::before {
-	background: linear-gradient(to top, rgb(233 121 3 / 0.95) 25%, rgb(233 121 3 / 0.5));
-}
-
-.chip[aria-pressed='true'] .n {
-	color: #000;
-}
-
-.chip[aria-pressed='true'] .t {
-	color: #000;
+	background: linear-gradient(to top, rgb(0 114 182 / 0.95) 25%, rgb(0 114 182 / 0.55));
 }
 
 /* ---------- product list ---------- */
@@ -234,7 +225,7 @@ h2 {
 }
 
 .prod[aria-pressed='true'] .t {
-	color: var(--accent-text);
+	color: var(--accent);
 }
 
 /* ---------- status bar (always visible at the bottom) ---------- */
@@ -259,7 +250,7 @@ h2 {
 }
 
 .status b {
-	color: var(--accent-text);
+	color: var(--accent);
 	font-weight: 700;
 	font-size: 14px;
 	letter-spacing: 0.04em;

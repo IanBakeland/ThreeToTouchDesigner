@@ -75,20 +75,20 @@ A wall of 6 × 2.5 m, black background, seen by a camera that exactly fits the w
 |---|---|---|
 | Background | `#000000` | `style.css`, `renderer.setClearColor`, `grade.wgsl` keeps black black |
 | Content | the 213 product photos in 25 A@W categories | `public/photos/` |
-| A@W accent | `#E97903` (orange) | join panel bar, selected card, focus ring (`--accent`) |
-| Highlighted text | `#0072B6` (Belgium blue: RGB 0 114 182, CMYK 100 34 0 10, Pantone 300) | zone numbers, the phone address, chosen category / product (`--accent-text`) |
+| Accent | `#0072B6` (Belgium blue: RGB 0 114 182, CMYK 100 34 0 10, Pantone 300, HSB 202 100 71) | zone numbers, the phone address, chosen category / product, join panel bar, selected card, focus ring (`--accent`) |
 | Overlay / phone text | `#FFFFFF` titles, `#CFCFCF` body, `#8C8C8C` labels (`--muted`) | `src/wall/style.css`, `src/phone/phone.css` |
 | Panel background | black at 72 % with a 6 px blur, 3 px accent bar on the left | join panel |
 | Status text | `#bbbbbb` on black | `#message` in `style.css` |
 | Parameter panel | lil-gui's default dark theme | `gui.js` |
 
 On the wall itself the exhibitors' materials are the palette; the orange accent is only
-used for small details that link the wall to a phone.
+used for small details that link the wall to a phone. (TouchDesigner's phone page used
+A@W orange `#E97903`; replaced by Belgium blue on request.)
 
 **Contrast note:** `#0072B6` on black is about 4.1 : 1. That passes WCAG AA for large or
 bold text from 18.7 px (the phone's zone number, the wall's phone address), but not for the
 smallest labels ("ZONE 03" on the wall, 12–14 px on the phone). Keep blue text large and
-bold.
+bold. White text on a blue card is about 5 : 1 (passes AA).
 
 **Grade** (`grade.wgsl`, defaults from TD): vibrance 0.6 (lifts muted stone, linen and metal
 much more than already colourful photos), contrast 0.25 (soft S-curve, black stays black),
@@ -137,7 +137,7 @@ TD's particle name labels are not ported; the zone tags carry the names instead 
 **Phone page** (`phone.html`): black page, A@W mark top left and the zone number top right
 (40 px, blue). Title 34 px bold uppercase. Categories are a two-column grid of cards with
 the category's first photo under a dark gradient (white text stays readable); a selected
-card turns orange with black text. Products are a list with an 84 × 56 thumbnail, title
+card turns blue with white text. Products are a list with an 84 × 56 thumbnail, title
 and exhibitor. A fixed status bar at the bottom says what is on the wall and has a
 "Clear my selection" button.
 
@@ -234,7 +234,7 @@ are covered:
 - The zone tags are an `aria-live` region, so a screen reader hears which category appears;
   faded-out tags are `aria-hidden`. The QR code is an image with a text label.
 - **Phone page**: real `<button>`s with `aria-pressed` for the selected card / product, an
-  `aria-live` status line, a visible orange focus ring (`:focus-visible`), large touch
+  `aria-live` status line, a visible blue focus ring (`:focus-visible`), large touch
   targets and `prefers-reduced-motion` support. Names are shown as text, not images.
 - Limits: the wall image itself has no non-visual equivalent, and the wall does not use
   `prefers-reduced-motion` (the slow motion is the content).
