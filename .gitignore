@@ -3,3 +3,6 @@ dist/
 .DS_Store
 # local Claude Code settings (personal, may hold permissions)
 .claude/settings.local.json
+
+# Cloudflare local dev state
+.wrangler/

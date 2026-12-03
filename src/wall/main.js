@@ -23,6 +23,7 @@ import { createTouch } from './touch.js';
 import { createWallCamera } from './camera.js';
 import { createGui } from './gui.js';
 import { connectPhones } from './phoneLink.js';
+import { ONLINE, wallRoom } from '../shared/phoneApi.js';
 import { createOverlay } from './overlay.js';
 
 const canvas = document.querySelector('#wall');
@@ -80,11 +81,15 @@ async function init() {
 	const touch = createTouch(canvas, touchConfig, () => wall);
 
 	const overlay = createOverlay({ canvas, camera: wallCam.camera, library, cfg: zoneConfig });
+	const room = wallRoom();
 	connectPhones({
+		room,
 		onZones: zones.setAssignments,
-		onInfo: ({ phoneUrls }) => overlay.setUrls(phoneUrls),
+		// local server: the first address is usually Wi-Fi (more with Ethernet or a VPN)
+		onInfo: ({ phoneUrls }) => phoneUrls[0] && overlay.setJoin(phoneUrls[0], true),
 		onStatus: overlay.setOnline,
 	});
+	if (ONLINE) overlay.setJoin(new URL(`phone.html?room=${room}`, location.href).href, false);
 
 	// render_wall -> glsl_grade
 	const grade = wgslFn(gradeCode);

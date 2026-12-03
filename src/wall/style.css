@@ -75,10 +75,25 @@ body {
 	margin: 0 0 0.4em;
 }
 
+.join-qr {
+	width: calc(var(--ui) * 9);
+	margin: 0.2em 0 0.8em;
+}
+
+.join-qr svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
 .join-text {
 	margin: 0;
 	font-weight: 300;
 	color: #cfcfcf;
+}
+
+.join-url:empty {
+	display: none;
 }
 
 .join-url {

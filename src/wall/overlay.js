@@ -6,6 +6,7 @@
 // readable for screen readers, and costs nothing while it does not change.
 
 import * as THREE from 'three/webgpu';
+import { renderSVG } from 'uqr';
 
 const TAG_MIN_STRENGTH = 0.02; // below this a fading zone hides its tag
 
@@ -14,6 +15,8 @@ const TAG_MIN_STRENGTH = 0.02; // below this a fading zone hides its tag
 export function createOverlay({ canvas, camera, library, cfg }) {
 	const join = document.querySelector('#join');
 	const joinUrl = document.querySelector('#join-url');
+	const joinText = document.querySelector('#join-text');
+	const joinQr = document.querySelector('#join-qr');
 	const joinCount = document.querySelector('#join-count');
 	const tagLayer = document.querySelector('#tags');
 	const point = new THREE.Vector3();
@@ -40,12 +43,10 @@ export function createOverlay({ canvas, camera, library, cfg }) {
 
 	let visible = true;
 	let online = false;
-	let urls = [];
+	let url = '';
 
 	function renderJoin() {
-		join.hidden = !visible || !online || !urls.length;
-		// the first address is usually Wi-Fi; more than one appears with Ethernet or a VPN
-		joinUrl.textContent = (urls[0] ?? '').replace(/^http:\/\//, '');
+		join.hidden = !visible || !online || !url;
 	}
 
 	return {
@@ -53,8 +54,17 @@ export function createOverlay({ canvas, camera, library, cfg }) {
 			online = value;
 			renderJoin();
 		},
-		setUrls(value) {
-			urls = value;
+		// url = the phone page. Local (lan = true) it is a short address people can also
+		// type, valid on this Wi-Fi only; online it holds the room code, so only the QR code.
+		setJoin(value, lan) {
+			if (value === url) return;
+			url = value;
+			// the SVG is generated here from our own URL, never from outside input
+			joinQr.innerHTML = renderSVG(url, { border: 2, ecc: 'M' });
+			joinText.textContent = lan
+				? 'Scan the code, or open this on your phone (same Wi-Fi):'
+				: 'Scan the code with your phone camera.';
+			joinUrl.textContent = lan ? url.replace(/^http:\/\//, '') : '';
 			renderJoin();
 		},
 		toggle() {
@@ -74,6 +84,8 @@ export function createOverlay({ canvas, camera, library, cfg }) {
 				const t = tag(i);
 				const show = sl.s > TAG_MIN_STRENGTH && sl.owner !== null;
 				t.el.style.opacity = show ? String(Math.min(1, sl.s * 1.4)) : '0';
+				// a faded-out tag keeps its old text: hide it from screen readers too
+				if (t.shown !== show) t.el.setAttribute('aria-hidden', String(!(t.shown = show)));
 				if (!show) return;
 				used++;
 

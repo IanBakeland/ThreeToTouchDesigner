@@ -8,9 +8,12 @@
 import './phone.css';
 import { fetchLibrary, PHOTO_FOLDER } from '../shared/library.js';
 import { zones as zoneConfig } from '../shared/config.js';
+import { apiUrl, ONLINE } from '../shared/phoneApi.js';
 
 const $ = (id) => document.getElementById(id);
 const sid = sessionId();
+// Online the wall's QR code carries its room code; locally the server ignores it.
+const room = new URLSearchParams(location.search).get('room') ?? '';
 
 let library = { photos: [], groups: [] };
 let state = { slot: null, group: null, product: -1 };
@@ -26,6 +29,10 @@ async function start() {
 		setStatus('Could not load the materials. Reload the page to try again.');
 		return;
 	}
+	if (ONLINE && !room) {
+		setStatus('Scan the QR code on the wall to start.');
+		return;
+	}
 	renderCategories();
 	await call('ping');
 	$('back').addEventListener('click', () => showCategories());
@@ -33,7 +40,7 @@ async function start() {
 		showCategories();
 		await call('select', { g: -1 });
 	});
-	// keep the zone alive while a filter is chosen (TouchDesigner: every 15 s, timeout 90 s)
+	// keep the zone alive while a filter is chosen (timeout 90 s, see config.js)
 	setInterval(() => {
 		if (!document.hidden && state.group !== null) call('ping');
 	}, zoneConfig.pingInterval * 1000);
@@ -58,15 +65,14 @@ function sessionId() {
 	}
 }
 
-// GET /api/<route>?sid=...&...; updates the page with the answer.
+// GET api/<route>?room=...&sid=...&...; updates the page with the answer.
 async function call(route, params = {}) {
-	const query = new URLSearchParams({ sid, ...params });
 	try {
-		const res = await fetch(`api/${route}?${query}`, { cache: 'no-store' });
+		const res = await fetch(apiUrl(route, { room, sid, ...params }), { cache: 'no-store' });
 		if (!res.ok) throw new Error(String(res.status));
 		state = await res.json();
 	} catch {
-		setStatus('Can’t reach the wall. Are you on the same Wi-Fi?');
+		setStatus(ONLINE ? 'Can’t reach the wall. Check your internet connection.' : 'Can’t reach the wall. Are you on the same Wi-Fi?');
 		return;
 	}
 	render();

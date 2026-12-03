@@ -77,7 +77,9 @@ export const zones = {
 	radius: 0.9,           // Zoneradius     zone radius (m)
 	fade: 2.5,             // Zonefade       seconds for a zone to fade in / out
 	timeout: 90,           // Timeout        a phone that stays quiet this long loses its zone (s)
-	pingInterval: 15,      // the phone page pings every 15 s while a filter is chosen
+	pingInterval: 30,      // the phone page pings every 30 s while a filter is chosen
+	                       // (TD: 15 s; 30 s halves the requests on the free Cloudflare plan
+	                       // and still allows two missed pings before the timeout)
 	testGroup: -1,         // Testgroup      test phone: subcategory index, -1 = off
 	testSlot: 2,           // Testslot       test phone: zone slot 0..5
 };
