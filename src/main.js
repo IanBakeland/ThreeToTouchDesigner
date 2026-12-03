@@ -44,6 +44,13 @@ async function init() {
 	renderer.toneMapping = THREE.NoToneMapping;
 	renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 	renderer.setClearColor(0x000000, 1);
+	// The wall runs unattended for days. If the GPU is reset (driver update, sleep, crash)
+	// the WebGPU device is gone and the image would freeze, so start the page again.
+	renderer.onDeviceLost = (info) => {
+		console.error('WebGPU device lost:', info.message);
+		showMessage('The graphics card was reset. Restarting…');
+		setTimeout(() => location.reload(), 2000);
+	};
 
 	showMessage('Loading photos…');
 	const { texture: photoTexture } = await loadPhotos();
