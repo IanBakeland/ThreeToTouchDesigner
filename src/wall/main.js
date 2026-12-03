@@ -22,6 +22,8 @@ import { createParticles } from './particles.js';
 import { createTouch } from './touch.js';
 import { createWallCamera } from './camera.js';
 import { createGui } from './gui.js';
+import { connectPhones } from './phoneLink.js';
+import { createOverlay } from './overlay.js';
 
 const canvas = document.querySelector('#wall');
 const message = document.querySelector('#message');
@@ -77,6 +79,13 @@ async function init() {
 
 	const touch = createTouch(canvas, touchConfig, () => wall);
 
+	const overlay = createOverlay({ canvas, camera: wallCam.camera, library, cfg: zoneConfig });
+	connectPhones({
+		onZones: zones.setAssignments,
+		onInfo: ({ phoneUrls }) => overlay.setUrls(phoneUrls),
+		onStatus: overlay.setOnline,
+	});
+
 	// render_wall -> glsl_grade
 	const grade = wgslFn(gradeCode);
 	const uGrade = uniform(new THREE.Vector4());
@@ -124,6 +133,7 @@ async function init() {
 		if (key === 'h') gui.show((guiVisible = !guiVisible));
 		if (key === 't') touchConfig.testTouch = !touchConfig.testTouch;
 		if (key === 'f') toggleFullscreen();
+		if (key === 'u') overlay.toggle();
 	});
 
 	// null_time: integrated Flow Speed, loops at 10000 like speed_time.
@@ -145,7 +155,7 @@ async function init() {
 		time = (time + dt * field.flowSpeed) % 10000;
 		wallCam.update(time, field.cameraSway);
 
-		zones.update(dt, now / 1000);
+		overlay.update(zones.update(dt, now / 1000));
 		particles.update({
 			renderer,
 			f: field,
