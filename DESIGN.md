@@ -81,7 +81,7 @@ A wall of 6 × 2.5 m, black background, seen by a camera that exactly fits the w
 | Status text | `#bbbbbb` on black | `#message` in `style.css` |
 | Parameter panel | lil-gui's default dark theme | `gui.js` |
 
-On the wall itself the exhibitors' materials are the palette; the orange accent is only
+On the wall itself the exhibitors' materials are the palette; the blue accent is only
 used for small details that link the wall to a phone. (TouchDesigner's phone page used
 A@W orange `#E97903`; replaced by Belgium blue on request.)
 
