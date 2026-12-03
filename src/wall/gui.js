@@ -1,9 +1,9 @@
-// Parameter panel: the "Field" and "Touch" pages of the TouchDesigner project.
+// Parameter panel: the "Field", "Touch" and "Zones" pages of the TouchDesigner project.
 // Press H to show / hide it.
 
 import GUI from 'lil-gui';
 
-export function createGui({ field, touch, stats, onSeed, onWallSize }) {
+export function createGui({ field, touch, zones, groups, stats, onSeed, onWallSize }) {
 	const gui = new GUI({ title: 'Materiaalmuur  (H = hide)' });
 	gui.add(stats, 'fps').listen().disable();
 
@@ -17,6 +17,12 @@ export function createGui({ field, touch, stats, onSeed, onWallSize }) {
 	forms.add(field, 'edgeDust', 0, 2).name('Edge Dust');
 	forms.add(field, 'webAlpha', 0, 1).name('Web Brightness');
 	forms.add(field, 'pointSize', 0.5, 10).name('Point Size (px)');
+
+	const filaments = gui.addFolder('Filaments');
+	filaments.add(field, 'filaments', 0, 120, 1).name('Filaments');
+	filaments.add(field, 'streamAmount', 0, 0.2).name('Stream Amount');
+	filaments.add(field, 'streamSpeed', 0, 2).name('Stream Speed');
+	filaments.add(field, 'filamentGlow', 0, 1).name('Filament Glow');
 
 	const motion = gui.addFolder('Motion');
 	motion.add(field, 'flowSpeed', 0, 5).name('Flow Speed');
@@ -50,6 +56,16 @@ export function createGui({ field, touch, stats, onSeed, onWallSize }) {
 	hand.add(touch, 'testTouch').name('Test Touch (T)').listen();
 	hand.add(touch, 'testPosX', -3, 3).name('Test Pos X (m)');
 	hand.add(touch, 'testPosY', -1.25, 1.25).name('Test Pos Y (m)');
+
+	// "none" = -1: the test phone is off
+	const groupOptions = { none: -1 };
+	groups.forEach((g) => (groupOptions[g.name] = g.id));
+	const phones = gui.addFolder('Phone Zones');
+	phones.add(zones, 'radius', 0.3, 2).name('Zone Radius (m)');
+	phones.add(zones, 'fade', 0.2, 6).name('Fade (s)');
+	phones.add(field, 'edgeFray', 0, 1).name('Edge Fray');
+	phones.add(zones, 'testGroup', groupOptions).name('Test Phone Group');
+	phones.add(zones, 'testSlot', 0, 5, 1).name('Test Phone Zone');
 
 	const wall = gui.addFolder('Wall');
 	wall.add(field, 'wallSizeX', 1, 20).name('Wall Width (m)').onFinishChange(onWallSize);

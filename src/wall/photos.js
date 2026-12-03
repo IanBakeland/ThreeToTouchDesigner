@@ -1,21 +1,16 @@
-// Loads photos.csv and every photo into one 2D texture array (layer = photo id).
-// Port of /project1/photo_lib (table_photos + loader + tex_photos).
+// Loads every photo of the library into one 2D texture array (layer = photo id).
+// Port of /project1/photo_lib (loader + tex_photos).
 //
 // Pixels are copied as-is (no colour-space conversion), exactly like TouchDesigner,
 // which samples the JPEG values directly in the shader.
 
 import * as THREE from 'three/webgpu';
-import { parseCsv } from '../shared/csv.js';
+import { PHOTO_FOLDER } from '../shared/library.js';
 
+// photos = library.photos (shared/library.js).
 // size = 512: the resolution of photo_lib/moviefilein_loader. 213 layers of 512 x 512 RGBA
 // are ~223 MB of GPU memory; 1024 would need ~890 MB.
-export async function loadPhotos(folder = 'photos/', size = 512) {
-	const csv = await fetchText(folder + 'photos.csv');
-	const [header, ...rows] = parseCsv(csv);
-	const photos = rows
-		.filter((r) => r.length === header.length)
-		.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i]])))
-		.sort((a, b) => Number(a.id) - Number(b.id));
+export async function loadPhotoTexture(photos, folder = PHOTO_FOLDER, size = 512) {
 	// A texture array needs at least one layer; without it WebGPU fails with an unclear error.
 	if (!photos.length) throw new Error(`${folder}photos.csv lists no photos`);
 
@@ -42,12 +37,6 @@ export async function loadPhotos(folder = 'photos/', size = 512) {
 	tex.needsUpdate = true;
 
 	return tex;
-}
-
-async function fetchText(url) {
-	const res = await fetch(url);
-	if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-	return res.text();
 }
 
 async function loadBitmap(url) {

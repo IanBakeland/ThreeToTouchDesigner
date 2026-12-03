@@ -1,9 +1,10 @@
 // A@W Materiaalmuur on the web: entry point, render loop and colour grade.
 //
 // TouchDesigner network               here
-//   photo_lib                      -> photos.js
+//   photo_lib                      -> photos.js (+ shared/library.js for the CSV files)
 //   touch_input                    -> touch.js
-//   particle_field/geo_particles   -> particles.js + shaders/particles.wgsl + shaders/sprite.wgsl
+//   filter_zones                   -> zones.js (+ server/ for the phones)
+//   particle_field/geo_particles   -> particles.js + folds.js + shaders/*.wgsl
 //   particle_field/cam_wall        -> camera.js
 //   render_wall -> glsl_grade      -> pass() -> shaders/grade.wgsl (below)
 //   speed_time (Flow Speed)        -> `time` (below)
@@ -13,8 +14,10 @@ import { pass, screenUV, uniform, wgslFn } from 'three/tsl';
 
 import './style.css';
 import gradeCode from './shaders/grade.wgsl?raw';
-import { field, touch as touchConfig, view } from '../shared/config.js';
-import { loadPhotos } from './photos.js';
+import { field, touch as touchConfig, view, zones as zoneConfig } from '../shared/config.js';
+import { fetchLibrary } from '../shared/library.js';
+import { loadPhotoTexture } from './photos.js';
+import { createZones } from './zones.js';
 import { createParticles } from './particles.js';
 import { createTouch } from './touch.js';
 import { createWallCamera } from './camera.js';
@@ -53,7 +56,8 @@ async function init() {
 	};
 
 	showMessage('Loading photos…');
-	const photoTexture = await loadPhotos();
+	const library = await fetchLibrary();
+	const photoTexture = await loadPhotoTexture(library.photos);
 	showMessage('');
 
 	const params = new URLSearchParams(location.search);
@@ -63,7 +67,8 @@ async function init() {
 
 	const scene = new THREE.Scene();
 	const wallCam = createWallCamera();
-	const particles = createParticles({ count, photoTexture });
+	const zones = createZones(library.groups, zoneConfig);
+	const particles = createParticles({ count, photoTexture, zoneTexture: zones.texture });
 	scene.add(particles.mesh);
 
 	// The visible wall in meters; set by resize() (depends on the fit mode).
@@ -104,6 +109,8 @@ async function init() {
 	const gui = createGui({
 		field,
 		touch: touchConfig,
+		zones: zoneConfig,
+		groups: library.groups,
 		stats,
 		onSeed: () => particles.reset(),
 		onWallSize: resize,
@@ -123,7 +130,7 @@ async function init() {
 	// ?t=<seconds> starts at a given time, e.g. to compare a frame with TouchDesigner.
 	let time = Number(params.get('t')) || 0;
 	// for debugging and benchmarking in the browser console
-	window.wall = { get time() { return time; }, stats, renderer, particles, renderPipeline };
+	window.wall = { get time() { return time; }, stats, renderer, particles, zones, renderPipeline };
 	let last = performance.now();
 	let fpsTime = 0;
 	let fpsFrames = 0;
@@ -138,7 +145,9 @@ async function init() {
 		time = (time + dt * field.flowSpeed) % 10000;
 		wallCam.update(time, field.cameraSway);
 
+		zones.update(dt, now / 1000);
 		particles.update({
+			renderer,
 			f: field,
 			wall,
 			time,

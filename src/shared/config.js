@@ -1,7 +1,11 @@
 // Every tunable value of the wall, in one place.
-// Defaults are copied from the live TouchDesigner project (AW_materiaalmuur.toe):
+// Defaults are copied from the live TouchDesigner project (AW_materiaalmuur.9.toe):
 // the custom parameters on /project1/particle_field (page "Field") and
-// /project1/touch_input (page "Touch"). The TouchDesigner name is in the comment.
+// /project1/touch_input (page "Touch") and /project1/filter_zones (page "Zones").
+// The TouchDesigner name is in the comment.
+//
+// This file is imported by the wall, the phone page and the Node server (vite.config.js),
+// so it must stay plain data: no browser APIs.
 
 export const field = {
 	numPoints: 400000,     // Numpoints      number of particles (change = page reload)
@@ -15,23 +19,29 @@ export const field = {
 	blobSizeMax: 1.4,      // Blobsizey      form radius max (m)
 	warp: 0.7,             // Warp           organic warp
 	edgeDust: 0.8,         // Edgedust
-	webAlpha: 0.06,        // Webalpha       web brightness
+	webAlpha: 0.1,         // Webalpha       web brightness
 	pointSize: 2.4,        // Pointsize      point size (px at 1280 px wide)
 
 	flowSpeed: 1.0,        // Flowspeed
 	drift: 0.45,           // Drift          form drift (m)
 	shimmer: 0.3,          // Shimmer
 	turbulence: 0.8,       // Turbulence     3D turbulence
-	depth: 1.2,            // Depth          depth range (m)
-	depthFog: 0.25,        // Depthfog       depth fade
+	depth: 0.15,           // Depth          depth range (m)
+	depthFog: 0.1,         // Depthfog       depth fade
 	shading: 0.7,          // Shading        surface light & shadow
-	cameraSway: 1.5,       // Camerasway     camera parallax (deg)
+	cameraSway: 0.0,       // Camerasway     camera parallax (deg)
 	imageCycle: 20,        // Imagecycle     image cycle (s)
 
 	response: 1.0,         // Response       response speed of the spring
 	damping: 1.0,          // Damping
 	orbit: 0.0,            // Orbit          orbit around hand
 	freeFraction: 0.4,     // Freefraction   free particles around hand
+
+	filaments: 40,         // Filaments      filaments per hand
+	streamAmount: 0.03,    // Streamamount   share of particles in filaments
+	streamSpeed: 0.35,     // Streamspeed    filament flow speed
+	filamentGlow: 0.4,     // Filamentglow   filament glow
+	edgeFray: 0.7,         // Edgefray       how loosely a chosen product's edge frays out
 
 	vibrance: 0.6,         // Vibrance
 	contrast: 0.25,        // Contrast
@@ -62,4 +72,19 @@ export const view = {
 	maxPixelRatio: 2,      // cap for Retina screens
 };
 
+// Phone filters: every phone gets its own zone on the wall (/project1/filter_zones).
+export const zones = {
+	radius: 0.9,           // Zoneradius     zone radius (m)
+	fade: 2.5,             // Zonefade       seconds for a zone to fade in / out
+	timeout: 90,           // Timeout        a phone that stays quiet this long loses its zone (s)
+	pingInterval: 15,      // the phone page pings every 15 s while a filter is chosen
+	testGroup: -1,         // Testgroup      test phone: subcategory index, -1 = off
+	testSlot: 2,           // Testslot       test phone: zone slot 0..5
+};
+
 export const MAX_TOUCHES = 8; // must match MAX_TOUCHES in shaders/particles.wgsl
+export const MAX_ZONES = 6;   // must match MAX_ZONES in shaders/particles.wgsl
+
+// Where a zone sits on the wall (m), per slot: ordered so new zones spread out.
+// Copied from SLOTS in filter_zones/zones.
+export const ZONE_SLOTS = [[-1.8, 0.3], [1.7, -0.25], [-0.1, 0.35], [2.6, 0.3], [-2.6, -0.35], [0.7, -0.4]];
