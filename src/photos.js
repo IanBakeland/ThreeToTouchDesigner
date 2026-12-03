@@ -13,6 +13,8 @@ export async function loadPhotos(folder = 'photos/', size = 1024) {
 		.filter((r) => r.length === header.length)
 		.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i]])))
 		.sort((a, b) => Number(a.id) - Number(b.id));
+	// A texture array needs at least one layer; without it WebGPU fails with an unclear error.
+	if (!photos.length) throw new Error(`${folder}photos.csv lists no photos`);
 
 	const bitmaps = await Promise.all(photos.map((p) => loadBitmap(folder + p.file)));
 
