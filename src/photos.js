@@ -54,7 +54,8 @@ async function loadBitmap(url) {
 }
 
 // Minimal CSV parser: commas, quoted fields and "" escapes (photos.csv uses all three).
-function parseCsv(text) {
+// Exported for test/photos.test.js.
+export function parseCsv(text) {
 	const rows = [];
 	let row = [];
 	let field = '';
