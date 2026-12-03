@@ -228,8 +228,8 @@ npm run build      # must pass without errors
 The shaders cannot be unit-tested in Node; they are verified visually:
 
 1. In the browser console: 0 errors.
-2. The look against a TouchDesigner reference frame (AGENTS.md §6).
-3. GPU time per frame with the snippet in AGENTS.md §6.
+2. The look against a TouchDesigner reference frame (AGENTS.md §9).
+3. GPU time per frame with the snippet in AGENTS.md §9.
 
 Measured on an **Apple M4** (macOS 27, Chromium 156, headless, 400 000 particles):
 

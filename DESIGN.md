@@ -255,6 +255,6 @@ A frame needs about 3 ms of a 16.7 ms (60 fps) or 8.3 ms (120 fps) budget.
    Title Case label and unit.
 3. **Keep the principles** in §1–2: material colours only, slow eased motion, one light from
    the top-left, sharp photos.
-4. **Compare against a reference frame** (AGENTS.md §6) before and after, at the same `?t=`.
+4. **Compare against a reference frame** (AGENTS.md §9) before and after, at the same `?t=`.
 5. **Watch the frame time** (README §9): stay well under 8 ms on the target machine.
 6. **Update this file** in the same commit as the change.
