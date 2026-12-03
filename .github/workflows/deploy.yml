@@ -1,0 +1,48 @@
+# Builds the wall and the phone page and publishes them on GitHub Pages on every push to
+# main. Based on the static deploy workflow in the Vite docs:
+# https://vite.dev/guide/static-deploy#github-pages
+#
+# The phone zones need the Cloudflare Worker (worker/index.js). Its address comes from the
+# repository variable PHONE_SERVER (Settings -> Secrets and variables -> Actions ->
+# Variables), e.g. https://aw-materiaalmuur-phones.<name>.workers.dev/
+# Without it the site still works, only without phones.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deploy at a time; a newer push wins
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_PHONE_SERVER: ${{ vars.PHONE_SERVER }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
