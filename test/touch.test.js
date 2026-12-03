@@ -5,8 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createTouch } from '../src/touch.js';
-import { MAX_TOUCHES } from '../src/config.js';
+import { createTouch } from '../src/wall/touch.js';
+import { MAX_TOUCHES } from '../src/shared/config.js';
 
 // A 600 x 250 px canvas showing a 6 x 2.5 m wall: 1 px = 1 cm, centre = (300, 125).
 function setup(overrides = {}) {

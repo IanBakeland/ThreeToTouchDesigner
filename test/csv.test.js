@@ -1,10 +1,10 @@
-// Checks for the CSV parser in src/photos.js (npm test).
+// Checks for the CSV parser in src/shared/csv.js (npm test).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { parseCsv } from '../src/photos.js';
+import { parseCsv } from '../src/shared/csv.js';
 
 test('quoted fields, commas inside quotes, "" escapes and CRLF line ends', () => {
 	const rows = parseCsv('id,title\r\n0,"A, B"\r\n1,"NEW ""ROMERO"""\r\n\r\n');

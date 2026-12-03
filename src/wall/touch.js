@@ -6,7 +6,7 @@
 // Pointer events give real multi-touch on touch screens; later the lidar can feed
 // rawTouches() the same way.
 
-import { MAX_TOUCHES } from './config.js';
+import { MAX_TOUCHES } from '../shared/config.js';
 
 export function createTouch(canvas, cfg, wallSize) {
 	const pointers = new Map(); // pointerId -> {x, y} in wall meters

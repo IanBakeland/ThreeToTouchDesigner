@@ -13,7 +13,7 @@ import { Fn, If, instanceIndex, instancedArray, texture, uniform, uv, wgslFn } f
 
 import particleCode from './shaders/particles.wgsl?raw';
 import spriteCode from './shaders/sprite.wgsl?raw';
-import { view } from './config.js';
+import { view } from '../shared/config.js';
 
 const particleStep = wgslFn(particleCode);
 const sprite = wgslFn(spriteCode);

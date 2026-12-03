@@ -13,7 +13,7 @@ import { pass, screenUV, uniform, wgslFn } from 'three/tsl';
 
 import './style.css';
 import gradeCode from './shaders/grade.wgsl?raw';
-import { field, touch as touchConfig, view } from './config.js';
+import { field, touch as touchConfig, view } from '../shared/config.js';
 import { loadPhotos } from './photos.js';
 import { createParticles } from './particles.js';
 import { createTouch } from './touch.js';

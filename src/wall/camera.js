@@ -3,7 +3,7 @@
 // parallax sway that rotates the camera around the wall centre (pivot at the wall).
 
 import * as THREE from 'three/webgpu';
-import { view } from './config.js';
+import { view } from '../shared/config.js';
 
 export function createWallCamera() {
 	const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100);

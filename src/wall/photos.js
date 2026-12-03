@@ -5,6 +5,7 @@
 // which samples the JPEG values directly in the shader.
 
 import * as THREE from 'three/webgpu';
+import { parseCsv } from '../shared/csv.js';
 
 // size = 512: the resolution of photo_lib/moviefilein_loader. 213 layers of 512 x 512 RGBA
 // are ~223 MB of GPU memory; 1024 would need ~890 MB.
@@ -53,28 +54,4 @@ async function loadBitmap(url) {
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
 	return createImageBitmap(await res.blob(), { colorSpaceConversion: 'none' });
-}
-
-// Minimal CSV parser: commas, quoted fields and "" escapes (photos.csv uses all three).
-// Exported for test/photos.test.js.
-export function parseCsv(text) {
-	const rows = [];
-	let row = [];
-	let field = '';
-	let quoted = false;
-	for (let i = 0; i < text.length; i++) {
-		const c = text[i];
-		if (quoted) {
-			if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-			else if (c === '"') quoted = false;
-			else field += c;
-		} else if (c === '"') quoted = true;
-		else if (c === ',') { row.push(field); field = ''; }
-		else if (c === '\n' || c === '\r') {
-			if (c === '\r' && text[i + 1] === '\n') i++;
-			row.push(field); rows.push(row); row = []; field = '';
-		} else field += c;
-	}
-	if (field || row.length) { row.push(field); rows.push(row); }
-	return rows.filter((r) => r.some((v) => v !== ''));
 }
