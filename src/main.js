@@ -50,7 +50,9 @@ async function init() {
 	showMessage('');
 
 	const params = new URLSearchParams(location.search);
-	const count = Number(params.get('points')) || field.numPoints;
+	// ?points= must be a positive whole number; anything else falls back to the default.
+	const pointsParam = Math.floor(Number(params.get('points')));
+	const count = pointsParam > 0 ? pointsParam : field.numPoints;
 
 	const scene = new THREE.Scene();
 	const wallCam = createWallCamera();
@@ -99,12 +101,15 @@ async function init() {
 		onSeed: () => particles.reset(),
 		onWallSize: resize,
 	});
-	gui.hide();
+	let guiVisible = false;
+	gui.show(guiVisible);
 
 	window.addEventListener('keydown', (e) => {
-		if (e.key === 'h' || e.key === 'H') gui.show(gui._hidden);
-		if (e.key === 't' || e.key === 'T') touchConfig.testTouch = !touchConfig.testTouch;
-		if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+		if (e.target instanceof HTMLInputElement) return; // typing a value in the panel
+		const key = e.key.toLowerCase();
+		if (key === 'h') gui.show((guiVisible = !guiVisible));
+		if (key === 't') touchConfig.testTouch = !touchConfig.testTouch;
+		if (key === 'f') toggleFullscreen();
 	});
 
 	// null_time: integrated Flow Speed, loops at 10000 like speed_time.
@@ -154,5 +159,6 @@ function showMessage(text) {
 
 function toggleFullscreen() {
 	if (document.fullscreenElement) document.exitFullscreen();
-	else document.documentElement.requestFullscreen();
+	// can be refused (e.g. not started by a key press in some browsers): ignore that
+	else document.documentElement.requestFullscreen().catch(() => {});
 }
